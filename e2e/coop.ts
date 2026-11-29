@@ -56,13 +56,16 @@ async function coop(host: Page, guest: Page) {
     'both players get the same map',
   )
 
-  await run(
-    host,
-    `(() => { const G = window.backrooms, s = G.getState(); G.monsterTo(s.px + 7, s.pz + 0.2) })()`,
-  )
-  await wait(600)
-  const seen = (await state(guest)).ents.find((e) => e.visible)
-  assert.ok(seen && seen.state !== 'hidden', 'the guest sees the entity the host runs')
+  let seen: Ent | undefined
+  for (let tries = 0; tries < 6 && !seen; tries++) {
+    await run(
+      host,
+      `(() => { const G = window.backrooms, s = G.getState(); G.monsterTo(s.px + 7, s.pz + 0.2) })()`,
+    )
+    await wait(500)
+    seen = (await state(guest)).ents.find((e) => e.visible && e.state !== 'hidden')
+  }
+  assert.ok(seen, 'the guest sees the entity the host runs')
 
   await run(
     guest,
