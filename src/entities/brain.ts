@@ -1,0 +1,191 @@
+import { emitter, placeAt, thump, tone } from '../audio/audio'
+import { CROUCH_SIGHT_RANGE, HEAR_RUN, SIGHT_RANGE } from '../config'
+import { player, playerForward } from '../player/state'
+import { between, clamp, damp, wrapAngle } from '../util/math'
+import type { Stage } from '../world/stage'
+import { hidingSpot, openVantage, peekSpot, route } from './spots'
+import type { Entity } from './types'
+
+const PEEK_CHANCE = 0.75
+const STARE_BEFORE_DECIDING = 1.4
+const TOO_CLOSE = 4.5
+const CATCH_DISTANCE = 0.95
+const LOSE_TRACK_AFTER = 5
+const PEEK_LEAN = 0.24
+const VIEW_CONE = Math.cos(0.65)
+
+export type Senses = { dist: number; dx: number; dz: number; sight: boolean; seen: boolean }
+
+export function hide(e: Entity, timer = between(e.cfg.rest[0], e.cfg.rest[1])) {
+  Object.assign(e, { state: 'hidden', timer, path: [], seenFor: 0, peek: null })
+  e.obj.visible = false
+}
+
+function leave(e: Entity, stage: Stage) {
+  const spot = hidingSpot(stage, e)
+  if (!spot) return hide(e)
+  e.state = 'leave'
+  e.path = route(stage, e, spot[0], spot[1])
+}
+
+export function chase(e: Entity) {
+  Object.assign(e, { state: 'chase', lostFor: 0, repathIn: 0, lastSeen: [player.x, player.z] })
+  tone(70, 45, 1.4, 0.5, 'sawtooth', e.sound)
+}
+
+function decide(e: Entity, stage: Stage, close: boolean) {
+  const chance = close ? Math.min(0.8, e.cfg.chaseChance * 2) : e.cfg.chaseChance
+  if (Math.random() < chance) chase(e)
+  else leave(e, stage)
+}
+
+function appear(e: Entity, stage: Stage, others: readonly Entity[]) {
+  const peek = Math.random() < PEEK_CHANCE ? peekSpot(stage) : null
+  const spot = peek ? [peek.x, peek.z] : openVantage(stage, others)
+  if (!spot) {
+    e.timer = 2
+    return false
+  }
+  Object.assign(e, {
+    x: spot[0],
+    z: spot[1],
+    state: 'stalk',
+    timer: peek ? between(7, 13) : between(10, 20),
+    path: [],
+    seenFor: 0,
+    peek: peek && { x: peek.headX - peek.x, z: peek.headZ - peek.z },
+  })
+  e.obj.rotation.y = Math.atan2(player.x - e.x, player.z - e.z)
+  e.obj.visible = true
+  e.anim.play('idle')
+  return true
+}
+
+function sense(e: Entity, stage: Stage): Senses {
+  const dx = player.x - e.x
+  const dz = player.z - e.z
+  const dist = Math.hypot(dx, dz)
+  const range = player.crouch > 0.5 ? CROUCH_SIGHT_RANGE : SIGHT_RANGE
+  const headX = e.x + (e.peek?.x ?? 0)
+  const headZ = e.z + (e.peek?.z ?? 0)
+  const sight = dist < range && stage.collision.sees(headX, headZ, player.x, player.z)
+  const f = playerForward()
+  const seen = sight && (-dx * f.x - dz * f.z) / Math.max(dist, 1e-3) > VIEW_CONE
+  return { dist, dx, dz, sight, seen }
+}
+
+function stalk(e: Entity, stage: Stage, s: Senses, dt: number) {
+  if (s.seen) {
+    e.seenFor += dt
+    e.path = []
+    if (e.seenFor > STARE_BEFORE_DECIDING || s.dist < TOO_CLOSE)
+      decide(e, stage, s.dist < TOO_CLOSE)
+  } else if (e.peek) {
+    if (s.dist < TOO_CLOSE) decide(e, stage, true)
+  } else if (s.dist > 3.5) {
+    if (!e.path.length || (e.repathIn -= dt) <= 0) {
+      e.path = route(stage, e, player.x, player.z)
+      e.repathIn = 1
+    }
+    if (player.noise >= HEAR_RUN && s.dist < 12 && Math.random() < dt * 0.6) chase(e)
+  } else decide(e, stage, true)
+  if (e.state === 'stalk' && e.timer <= 0) leave(e, stage)
+  return e.state === 'stalk' && !s.seen && !e.peek && s.dist > 3.5 ? e.cfg.creep : 0
+}
+
+function pursue(e: Entity, stage: Stage, s: Senses, dt: number, onCatch: (e: Entity) => void) {
+  e.peek = null
+  if (s.sight) {
+    e.lostFor = 0
+    e.lastSeen = [player.x, player.z]
+  } else if ((e.lostFor += dt) > LOSE_TRACK_AFTER) {
+    leave(e, stage)
+    return null
+  }
+  if ((e.repathIn -= dt) <= 0) {
+    e.path =
+      s.dist < 3.84 && s.sight
+        ? [[player.x, player.z]]
+        : route(stage, e, e.lastSeen[0], e.lastSeen[1])
+    e.repathIn = 0.3
+  }
+  if (s.dist < CATCH_DISTANCE) {
+    onCatch(e)
+    return null
+  }
+  return e.cfg.chase
+}
+
+function walk(e: Entity, s: Senses, speed: number, dt: number) {
+  let heading = Math.atan2(s.dx, s.dz)
+  let moved = 0
+  if (speed > 0 && e.path.length) {
+    const [tx, tz] = e.path[0]
+    const vx = tx - e.x
+    const vz = tz - e.z
+    const len = Math.hypot(vx, vz)
+    if (len < 0.15) e.path.shift()
+    else {
+      const step = Math.min(len, speed * dt)
+      e.x += (vx / len) * step
+      e.z += (vz / len) * step
+      heading = Math.atan2(vx, vz)
+      moved = speed
+    }
+  }
+  e.obj.rotation.y += wrapAngle(heading - e.obj.rotation.y) * damp(6, dt)
+  e.obj.position.set(e.x, 0, e.z)
+  return moved
+}
+
+function lean(e: Entity, dt: number) {
+  let target = 0
+  if (e.peek && e.state === 'stalk') {
+    const yaw = e.obj.rotation.y
+    target = -PEEK_LEAN * Math.sign(e.peek.x * Math.cos(yaw) - e.peek.z * Math.sin(yaw))
+  }
+  e.obj.rotation.z += (target - e.obj.rotation.z) * damp(3, dt)
+}
+
+function animate(e: Entity, s: Senses, speed: number, dt: number) {
+  e.anim.play(e.state === 'chase' ? 'run' : speed > 0 ? 'walk' : 'idle')
+  const pace =
+    speed > 0 ? clamp(speed / (e.state === 'chase' ? e.cfg.chase : e.cfg.creep * 1.3), 0.6, 1.4) : 1
+  e.anim.setSpeed(e.cfg.animSpeed * pace)
+  e.inner.rotation.y += wrapAngle(e.anim.facing() - e.inner.rotation.y) * damp(10, dt)
+  e.inner.visible = s.dist < 3 || s.sight
+  if (e.inner.visible) {
+    e.anim.update(dt + e.skipped)
+    e.skipped = 0
+  } else e.skipped = Math.min(e.skipped + dt, 1)
+  if (e.cfg.step && speed > 0 && (e.stepIn -= dt * speed) <= 0) {
+    e.stepIn = 1.5
+    thump(e.cfg.step.freq, e.cfg.step.volume * (e.state === 'chase' ? 1.5 : 1), 0.22, e.sound)
+  }
+  placeAt(e.sound, e.x, 1.5, e.z)
+}
+
+export function think(
+  e: Entity,
+  stage: Stage,
+  others: readonly Entity[],
+  dt: number,
+  onCatch: (e: Entity) => void,
+) {
+  e.sound ??= emitter()
+  e.timer -= dt
+  if (e.state === 'hidden' && (e.timer > 0 || !appear(e, stage, others))) return
+  const s = sense(e, stage)
+  let speed = e.state === 'stalk' ? stalk(e, stage, s, dt) : 0
+  if (e.state === 'leave') {
+    if (!s.sight || !e.path.length) return hide(e)
+    speed = e.cfg.leave
+  } else if (e.state === 'chase') {
+    const pace = pursue(e, stage, s, dt, onCatch)
+    if (pace === null) return
+    speed = pace
+  }
+  speed = walk(e, s, speed, dt)
+  lean(e, dt)
+  animate(e, s, speed, dt)
+}

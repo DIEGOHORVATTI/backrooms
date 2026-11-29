@@ -1,0 +1,47 @@
+# Backrooms (pasta jogo) • instruções para o Claude
+
+Jogo de terror em primeira pessoa para o celular, feito para o Ravi (até 7 anos),
+afilhado do Diego. Roda no navegador com three.js r170. Você grava tudo com uma
+filmadora VHS e atravessa uma escada de níveis. Cada nível tem um só tipo de
+entidade, da mais fraca à mais forte, e ela quase sempre espia de trás de uma
+parede em vez de atacar. Sem backend por enquanto: o link "chamar amigo" só gera
+`?sala=`.
+
+## Estrutura
+
+- `src/config.ts`: medidas e velocidades (puro). `src/device.ts`: flags do navegador.
+- `src/world/`: planta do escritório (`office.ts`, puro e testado), colisão e linha de
+  visão (`collision.ts`, puro e testado), temas por nível (`themes.ts`), montagem da
+  sala inicial e dos níveis (`stage.ts`, `shell.ts`, `walls.ts`, `door.ts`), luzes
+  reaproveitadas (`lights.ts`) e móveis espalhados (`props.ts`).
+- `src/entities/`: dados de cada entidade (`kinds.ts`), modelo GLB animado
+  (`model.ts`), Smiler procedural (`smiler.ts`), onde aparecer e se esconder
+  (`spots.ts`) e comportamento (`brain.ts`: espiar, encarar, sumir, às vezes perseguir).
+- `src/player/`: estado, controles (teclado, mouse e toque), corpo de hazmat posado
+  à mão (`body.ts`) e filmadora (`camcorder.ts`).
+- `src/game/`: escada de níveis (`levels.ts`), estado da partida e fluxo (sala → porta
+  → níveis → fim).
+- `src/render/`: renderer com o filtro VHS, texturas geradas em canvas e materiais.
+- `src/audio/audio.ts`: todo o som é sintetizado com Web Audio.
+- `src/debug/hooks.ts`: `window.backrooms`, usado só pelo `e2e/playtest.ts`.
+- `assets/`: modelos CC-BY do Sketchfab (autores em `CREDITS.txt`) e texturas CC0.
+
+## Regras
+
+- Código sem comentários, sem ponto e vírgula, aspas simples, 2 espaços, 100 colunas.
+  Identificadores em inglês, texto do jogador em pt-BR.
+- Arquivo acima de 300 linhas é sinal de problema: extraia.
+- Lógica pura (planta, colisão) não importa three nem o DOM, e tem teste.
+- Lint é `oxlint` e format é `oxfmt`. Nunca ESLint, Biome ou Prettier.
+- Modelo novo do Sketchfab: só CC-BY, encolher as texturas antes de entrar em
+  `assets/` e registrar o autor em `CREDITS.txt` e na tela final do `index.html`.
+- Tokens do Sketchfab e do OpenRouter ficam em `../.env`. Nunca imprimir.
+- Publicar (Vercel) só com aprovação explícita do Diego.
+
+## Rodar
+
+`bun install`, `bun run dev` (build em watch) e `bun run serve` (porta 8780, sem cache).
+
+## Verificação
+
+`bun run ci && bun run playtest`

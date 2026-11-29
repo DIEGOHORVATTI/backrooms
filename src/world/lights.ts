@@ -1,0 +1,83 @@
+import * as THREE from 'three'
+import { CEILING } from '../config'
+import { IS_TOUCH, POOLED_LIGHTS, SHADOWS } from '../device'
+import { scene } from '../render/renderer'
+import type { Theme } from './themes'
+
+export type Fixture = { x: number; z: number; on: boolean; flicker: boolean }
+
+const SPOT_POWER = 9
+const POINT_POWER = 7
+
+const ambient = new THREE.HemisphereLight(0xfff1c2, 0x5a4c22, 0.22)
+scene.add(ambient)
+
+function shadowSpot() {
+  const spot = new THREE.SpotLight(0xfff0cf, SPOT_POWER, 12, 1.25, 0.5, 1.5)
+  const size = IS_TOUCH ? 512 : 1024
+  spot.castShadow = SHADOWS
+  spot.shadow.mapSize.set(size, size)
+  spot.shadow.camera.near = 0.2
+  spot.shadow.camera.far = 12
+  spot.shadow.bias = -0.002
+  spot.shadow.normalBias = 0.02
+  scene.add(spot, spot.target)
+  return spot
+}
+
+type Pooled = { light: THREE.SpotLight | THREE.PointLight; fixture: Fixture | null }
+
+const pool: Pooled[] = [{ light: shadowSpot(), fixture: null }]
+for (let i = 1; i < POOLED_LIGHTS; i++) {
+  const light = new THREE.PointLight(0xfff0cf, POINT_POWER, 10, 1.5)
+  scene.add(light)
+  pool.push({ light, fixture: null })
+}
+
+let ambientLevel = 0.22
+
+export function lightTheme(theme: Theme) {
+  ambient.color.set(theme.sky)
+  ambient.groundColor.set(theme.ground)
+  ambientLevel = theme.ambient
+  for (const p of pool) p.light.color.set(theme.light)
+}
+
+let reassignIn = 0
+
+function assignNearest(fixtures: Fixture[], x: number, z: number) {
+  const near = fixtures
+    .filter((f) => f.on)
+    .map((f) => ({ f, d: (f.x - x) ** 2 + (f.z - z) ** 2 }))
+    .toSorted((a, b) => a.d - b.d)
+  pool.forEach((p, i) => {
+    const f = near[i]?.f ?? null
+    p.fixture = f
+    p.light.visible = !!f
+    if (!f) return
+    p.light.position.set(f.x, CEILING - 0.08, f.z)
+    if (p.light instanceof THREE.SpotLight) p.light.target.position.set(f.x, 0, f.z)
+  })
+}
+
+export function updateLights(
+  fixtures: Fixture[],
+  x: number,
+  z: number,
+  nightShot: boolean,
+  dt: number,
+  t: number,
+) {
+  if ((reassignIn -= dt) <= 0) {
+    reassignIn = 0.25
+    assignNearest(fixtures, x, z)
+  }
+  for (const { light, fixture } of pool) {
+    if (!fixture) continue
+    const dim = fixture.flicker && (Math.sin(t * 31 + fixture.x) > 0.6 || Math.random() < 0.04)
+    const power = light instanceof THREE.SpotLight ? SPOT_POWER : POINT_POWER
+    light.intensity = power * (dim ? 0.15 : 1) * (nightShot ? 0.6 : 1)
+  }
+  ambient.intensity = nightShot ? 0.9 : ambientLevel
+  return pool[0].fixture
+}

@@ -1,0 +1,48 @@
+Créditos / Credits
+
+Pirate Clark (3D model + animations) by photon (that one larry)
+https://sketchfab.com/3d-models/pirate-clark-794037e2316a43c190345d3e5ba5c033
+License: CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+Escape The Backrooms Hazmat by Enoc Diaz
+https://sketchfab.com/3d-models/escape-the-backrooms-hazmat-ce0d7cf8beaf49f285438f0ed4ff0161
+License: CC Attribution 4.0
+
+Panasonic M5 VHS Camcorder | Game Ready Model by kennethtzh
+https://sketchfab.com/3d-models/panasonic-m5-vhs-camcorder-game-ready-model-2d60a254516b4b639a0097520c4b0db6
+License: CC Attribution 4.0
+
+Partygoer entity 67 remake [Backrooms] by Fog
+https://sketchfab.com/3d-models/partygoer-entity-67-remake-backrooms-2936f8e1045848b49203b51f060a243a
+License: CC Attribution 4.0
+
+Office Chair by Tomaso
+https://sketchfab.com/3d-models/office-chair-69208f9465c346308a2bf423c7e5b8f6
+License: CC Attribution 4.0
+
+Set of Cardboard Boxes by NotAnotherApocalypticCo.
+https://sketchfab.com/3d-models/set-of-cardboard-boxes-8986ba512f704ac5b253286a0d1ad8bb
+License: CC Attribution 4.0
+
+Water cooler by tboiston
+https://sketchfab.com/3d-models/water-cooler-4b88c4c4e94c497ca39f831f374e89fc
+License: CC Attribution 4.0
+
+Large Pile Of Cloth by Ujjval Singhal
+https://sketchfab.com/3d-models/large-pile-of-cloth-145f510921ba45489e1536b3c47b6b85
+License: CC Attribution 4.0
+
+Retro CRT TV by meipal
+https://sketchfab.com/3d-models/retro-crt-tv-6bc462b233ce4c78904dfcadf5123e29
+License: CC Attribution 4.0
+
+Changes to all Sketchfab models: textures re-encoded to JPEG (max 512-1024 px); the hazmat body is also reused, recoloured, as the shop mannequins.
+
+Textures: Carpet016, Wallpaper001A, OfficeCeiling001 from ambientCG.com (CC0).
+three.js r170 (MIT), installed from npm.
+home/armchair: Leather armchair/ Coffee table/ Floorlamp | by YJ_ | CC Attribution | https://sketchfab.com/3d-models/none-fcce92a09de84456a071ea6117b57cbc
+home/bed: Bed - Sample | by Mifu Saja | CC Attribution | https://sketchfab.com/3d-models/none-b547d81073b64d3e97200fd3ae9a74af
+home/fridge: Old Fridge | by sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/none-6b2862c241754f5d81690e8664e41091
+home/lamp: Floor Lamp | by bilgehan.korkmaz | CC Attribution | https://sketchfab.com/3d-models/none-33eb258d9873435690254cfbb0ea46ec
+home/shelf: Wooden Bookcases with Books | by Matthew Collings | CC Attribution | https://sketchfab.com/3d-models/none-d0618ac16b2a4a87b9b6c7d5e6765626
+home/tv: Reclaimed low wooden TV cabinet | by Juan Carlos | CC Attribution | https://sketchfab.com/3d-models/none-63de336ca9bc4fa68863f09be361759a

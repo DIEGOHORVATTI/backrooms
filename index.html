@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="Backrooms" />
+    <title>Backrooms</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        height: 100%;
+        background: #000;
+        color: #fff;
+        overflow: hidden;
+        touch-action: none;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      canvas {
+        display: block;
+        position: fixed;
+        inset: 0;
+      }
+      .vcr {
+        font-family: 'VCR OSD Mono', 'Courier New', Courier, monospace;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-shadow:
+          0 0 2px rgba(255, 255, 255, 0.6),
+          2px 2px 0 rgba(0, 0, 0, 0.7);
+      }
+      .screen {
+        position: fixed;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        text-align: center;
+        padding: 24px;
+        z-index: 10;
+        background: #000;
+      }
+      .screen.on {
+        display: flex;
+      }
+      #title {
+        background: transparent;
+        justify-content: space-between;
+        padding: 8vh 24px 10vh;
+        transition: opacity 0.5s;
+      }
+      #title.walking {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #title p {
+        opacity: 0.55;
+        font-size: 18px;
+        animation: pulse 1.6s infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.2;
+        }
+      }
+      button.big {
+        font:
+          700 20px 'Courier New',
+          monospace;
+        color: #000;
+        background: #e8e2c8;
+        border: 0;
+        border-radius: 4px;
+        padding: 12px 40px;
+        letter-spacing: 0.15em;
+      }
+      #lost h2 {
+        font-size: clamp(28px, 8vw, 64px);
+        color: #e33;
+      }
+      /* camcorder overlay */
+      #cam {
+        position: fixed;
+        inset: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+          max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+        pointer-events: none;
+        z-index: 5;
+        display: none;
+        font-size: clamp(13px, 2.4vw, 20px);
+      }
+      #cam.on {
+        display: block;
+      }
+      #cam .c {
+        position: absolute;
+        width: 28px;
+        height: 28px;
+        border: 0 solid rgba(255, 255, 255, 0.85);
+      }
+      #cam .tl {
+        top: 0;
+        left: 0;
+        border-width: 3px 0 0 3px;
+      }
+      #cam .tr {
+        top: 0;
+        right: 0;
+        border-width: 3px 3px 0 0;
+      }
+      #cam .bl {
+        bottom: 0;
+        left: 0;
+        border-width: 0 0 3px 3px;
+      }
+      #cam .br {
+        bottom: 0;
+        right: 0;
+        border-width: 0 3px 3px 0;
+      }
+      #rec {
+        position: absolute;
+        top: 12px;
+        left: 40px;
+      }
+      #rec i {
+        color: #f22;
+        font-style: normal;
+        animation: pulse 1s steps(1) infinite;
+      }
+      #bat {
+        position: absolute;
+        top: 12px;
+        right: 40px;
+      }
+      #date {
+        position: absolute;
+        bottom: 12px;
+        left: 40px;
+      }
+      #tc {
+        position: absolute;
+        bottom: 12px;
+        right: 40px;
+      }
+      #nvTag {
+        position: absolute;
+        top: 40px;
+        left: 40px;
+        color: #6f6;
+        display: none;
+      }
+      #stam {
+        position: absolute;
+        bottom: 44px;
+        left: 50%;
+        width: 120px;
+        height: 4px;
+        margin-left: -60px;
+        background: rgba(255, 255, 255, 0.15);
+        opacity: 0;
+        transition: opacity 0.4s;
+      }
+      #stam div {
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+      }
+      /* touch controls */
+      #joy {
+        position: fixed;
+        width: 120px;
+        height: 120px;
+        margin: -60px 0 0 -60px;
+        border-radius: 50%;
+        z-index: 4;
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        display: none;
+        pointer-events: none;
+      }
+      #knob {
+        position: absolute;
+        left: 35px;
+        top: 35px;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.35);
+      }
+      .tbtn {
+        position: fixed;
+        z-index: 6;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        background: rgba(0, 0, 0, 0.25);
+        color: #fff;
+        font:
+          700 13px 'Courier New',
+          monospace;
+        display: none;
+      }
+      .tbtn.on {
+        display: block;
+      }
+      .tbtn.active {
+        background: rgba(255, 255, 255, 0.3);
+      }
+      #bRun {
+        right: max(24px, env(safe-area-inset-right));
+        bottom: 110px;
+      }
+      #bNv {
+        right: max(100px, calc(env(safe-area-inset-right) + 76px));
+        bottom: 40px;
+      }
+      #bCam {
+        right: max(24px, env(safe-area-inset-right));
+        bottom: 30px;
+        font-size: 26px;
+      }
+      #bCrouch {
+        right: max(176px, calc(env(safe-area-inset-right) + 152px));
+        bottom: 30px;
+      }
+      #bZoom {
+        right: max(100px, calc(env(safe-area-inset-right) + 76px));
+        bottom: 120px;
+        font-size: 22px;
+      }
+      /* camcorder viewfinder: 4:3 picture with black bars, HUD inside the frame */
+      .lbox {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        width: max(0px, calc(50vw - 66.667vh));
+        background: #000;
+        z-index: 4;
+        display: none;
+        pointer-events: none;
+      }
+      .lbox.l {
+        left: 0;
+      }
+      .lbox.r {
+        right: 0;
+      }
+      body.viewfinder .lbox {
+        display: block;
+      }
+      body.viewfinder #cam {
+        left: max(14px, calc(50vw - 66.667vh + 14px));
+        right: max(14px, calc(50vw - 66.667vh + 14px));
+      }
+      #blink {
+        position: fixed;
+        inset: 0;
+        background: #000;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 7;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="title" class="screen on"><p id="tapHint">toque para entrar</p></div>
+    <div id="invite" class="screen vcr">
+      <h2>CHAMAR AMIGO</h2>
+      <p>Mande este link para o seu amigo:</p>
+      <p
+        id="inviteLink"
+        style="
+          font-size: 15px;
+          word-break: break-all;
+          max-width: 90vw;
+          background: #1b1b17;
+          padding: 10px 14px;
+        "
+      ></p>
+      <button class="big" id="inviteShare">COMPARTILHAR LINK</button
+      ><button class="big" id="inviteBack" style="background: #555; color: #fff">VOLTAR</button>
+    </div>
+    <div id="lvlName" class="screen vcr">
+      <h2></h2>
+      <p style="opacity: 0.5">sinal instável...</p>
+    </div>
+    <div id="lost" class="screen vcr">
+      <h2>SINAL PERDIDO</h2>
+      <p>Rebobinando a fita...</p>
+    </div>
+    <div id="end" class="screen vcr">
+      <h2>VOCÊ ACHOU A SAÍDA</h2>
+      <p>...ou será que é só o começo?</p>
+      <p style="opacity: 0.5">FIM DO TESTE — NÍVEL 0</p>
+      <button class="big" id="again">JOGAR DE NOVO</button>
+      <p style="opacity: 0.35; font-size: 11px; font-family: system-ui">
+        Modelos 3D de autores do Sketchfab (CC BY 4.0): photon (that one larry), Fog, enoc_diaz0,
+        kennethtzh, Tomaso, meipal, NotAnotherApocalypticCo., tboiston, Ujjval Singhal, YJ_, Mifu
+        Saja, sergeilihandristov, bilgehan.korkmaz, Matthew Collings, Juan Carlos • Texturas:
+        ambientCG (CC0) • lista completa em CREDITS.txt
+      </p>
+    </div>
+    <div id="cam" class="vcr">
+      <div class="c tl"></div>
+      <div class="c tr"></div>
+      <div class="c bl"></div>
+      <div class="c br"></div>
+      <div id="rec"><i>●</i> REC</div>
+      <div id="nvTag">NIGHT SHOT</div>
+      <div id="bat"></div>
+      <div id="date"></div>
+      <div id="tc">00:00:00</div>
+      <div id="stam"><div></div></div>
+    </div>
+    <div id="joy"><div id="knob"></div></div>
+    <button class="tbtn" id="bRun">CORRER</button>
+    <button class="tbtn" id="bNv">NIGHT<br />SHOT</button>
+    <button class="tbtn" id="bCam">📹</button>
+    <button class="tbtn" id="bZoom">🔍</button>
+    <button class="tbtn" id="bCrouch">AGA<br />CHAR</button>
+    <div class="lbox l"></div>
+    <div class="lbox r"></div>
+    <div id="blink"></div>
+    <script type="module" src="dist/main.js"></script>
+  </body>
+</html>
