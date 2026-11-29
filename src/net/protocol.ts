@@ -38,7 +38,7 @@ export type Message =
   | { t: 'lobby' }
   | { t: 'door' }
   | { t: 'exit' }
-  | { t: 'caught' }
+  | { t: 'caught'; who: string }
   | { t: 'end' }
 
 export type MessageOf<T extends Message['t']> = Extract<Message, { t: T }>

@@ -69,12 +69,10 @@
 
       <h2>Jogar com um amigo</h2>
       <p>
-        No modo "COM AMIGO", os dois aparelhos se conectam direto um ao outro (WebRTC). Para se
-        encontrarem, usam por alguns segundos o servidor público do PeerJS e servidores de conexão
-        (STUN/TURN). Nesse processo esses servidores veem o endereço IP dos aparelhos, como acontece
-        em qualquer acesso à internet. O jogo só troca a posição dos jogadores e dos monstros. Nada
-        é gravado, e a conexão termina quando a partida fecha. Quem joga sozinho não usa esse
-        recurso.
+        No modo "COM AMIGO", os aparelhos se conectam ao nosso servidor de salas (Cloudflare), que
+        repassa entre os jogadores da mesma sala apenas a posição de cada um e dos monstros. O
+        servidor vê o endereço IP dos aparelhos, como acontece em qualquer acesso à internet, mas
+        não grava nada: a sala some quando todos saem. Quem joga sozinho não usa esse recurso.
       </p>
 
       <h2>Hospedagem</h2>

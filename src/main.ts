@@ -13,7 +13,7 @@ import {
   runsEntities,
   setupCoop,
 } from './net/coop'
-import { roomFromUrl } from './net/peer'
+import { roomFromUrl } from './net/link'
 import { applyOrbit } from './debug/orbit'
 import { think } from './entities/brain'
 import { loadEntities, roster } from './entities/roster'

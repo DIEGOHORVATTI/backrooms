@@ -12,16 +12,17 @@
     "lint": "oxlint",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "type-check": "tsc --noEmit",
+    "type-check": "tsc --noEmit && tsc -p server",
     "ci": "bun run format:check && bun run lint && bun run type-check && bun run test",
     "playtest:coop": "bun run build && bun e2e/coop.ts",
-    "deploy": "bun run ci && bun run build && vercel deploy --prod --yes"
+    "deploy": "bun run ci && bun run build && vercel deploy --prod --yes",
+    "deploy:rooms": "cd server && wrangler deploy"
   },
   "dependencies": {
-    "peerjs": "^1.5.5",
     "three": "0.170.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "4",
     "@gltf-transform/core": "4",
     "@gltf-transform/extensions": "4",
     "@gltf-transform/functions": "4",

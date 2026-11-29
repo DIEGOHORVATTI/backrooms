@@ -4,8 +4,8 @@ Jogo de terror em primeira pessoa para o celular, feito para o Ravi, com classif
 afilhado do Diego. Roda no navegador com three.js r170. Você grava tudo com uma
 filmadora VHS e atravessa uma escada de níveis. Cada nível tem a sua entidade,
 da mais fraca à mais forte (o Nível 0 tem o Pirata Clark, pedido do Ravi, na versão mais calma), e ela quase sempre espia de trás de uma
-parede em vez de atacar. Multiplayer de 2 jogadores por WebRTC (PeerJS): a porta "COM AMIGO" cria a sala e o
-link `?room=`; o servidor público do PeerJS só apresenta os dois navegadores.
+parede em vez de atacar. Multiplayer de até 8 jogadores pelo nosso servidor de salas (`server/`, Cloudflare Worker com
+Durable Objects em `rooms.horvatti.com`): a porta "COM AMIGO" cria a sala e o link `?room=`.
 
 ## Estrutura
 
@@ -32,9 +32,14 @@ link `?room=`; o servidor público do PeerJS só apresenta os dois navegadores.
   ambiente, canais contínuos), `sfx.ts` os efeitos (passos por tipo de chão, portas,
   pancadas, gotas, faíscas), `voices.ts` a voz de cada entidade e `ambience.ts` o clima de
   cada nível (vento em rajadas, água, tensão, coração, sons suspeitos aleatórios).
-- `src/net/`: multiplayer. `peer.ts` é a conexão (PeerJS), `protocol.ts` as mensagens e
-  `coop.ts` a integração: quem cria a sala comanda os mobs e os níveis, o convidado espelha;
-  os mobs miram no jogador mais perto (`entities/target.ts`).
+- `src/net/`: multiplayer. `link.ts` é a conexão WebSocket com a sala (`?server=` troca o
+  servidor, usado nos testes), `protocol.ts` as mensagens, `ghosts.ts` os outros jogadores na
+  tela e `coop.ts` a integração: o primeiro a entrar na sala (o servidor escolhe e troca se ele
+  sair) comanda os mobs e os níveis, os outros espelham; os mobs miram no jogador mais perto.
+- `server/`: servidor de salas. `room.ts` (uma sala por código: repassa mensagens, escolhe o
+  dono, até 8 jogadores, WebSocket com hibernação) e `lobby.ts` (lista de salas abertas em
+  `/rooms`). Publicar com `bun run deploy:rooms` usando `CLOUDFLARE_API_TOKEN` e
+  `CLOUDFLARE_ACCOUNT_ID` do `../.env`. Nomes técnicos sempre em inglês.
 - `src/debug/hooks.ts`: `window.backrooms`, usado só pelo `e2e/playtest.ts`.
 - PWA: `manifest.webmanifest`, `sw.js` (cache das `assets/`, só em https) e `icons/`, gerados por
   `bun tools/icons.ts`. É a base para a Play Store.
@@ -69,5 +74,5 @@ link `?room=`; o servidor público do PeerJS só apresenta os dois navegadores.
 
 ## Verificação
 
-`bun run ci && bun run playtest` e, mexendo em multiplayer, `bun run playtest:coop` (usa a
-internet: o servidor público do PeerJS).
+`bun run ci && bun run playtest` e, mexendo em multiplayer, `bun run playtest:coop` (sobe o
+servidor de salas local com `wrangler dev`).

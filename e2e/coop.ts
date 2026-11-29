@@ -3,6 +3,8 @@ import { spawn } from 'node:child_process'
 import { type Browser, type Page, launch } from 'puppeteer-core'
 
 const PORT = 8771
+const ROOMS_PORT = 8788
+const ROOMS = `server=ws://127.0.0.1:${ROOMS_PORT}`
 const root = new URL('..', import.meta.url).pathname
 const chrome = process.env.CHROME ?? `${process.env.HOME}/.local/bin/google-chrome`
 const args = [
@@ -28,7 +30,7 @@ const state = (p: Page) =>
 const until = (p: Page, code: string, timeout = 60000) => p.waitForFunction(code, { timeout })
 
 async function coop(host: Page, guest: Page) {
-  await host.goto(`http://127.0.0.1:${PORT}/`)
+  await host.goto(`http://127.0.0.1:${PORT}/?${ROOMS}`)
   await host.click('#title')
   await until(host, `window.backrooms.getState().state === 'play'`, 120000)
   await run(host, `window.backrooms.door('invite')`)
@@ -36,7 +38,7 @@ async function coop(host: Page, guest: Page) {
   const link = (await host.$eval('#inviteLink', (e) => e.textContent)) ?? ''
   assert.match(link, /\?room=[a-z0-9]{4,}/, 'invite link has a room')
 
-  await guest.goto(link)
+  await guest.goto(`${link}&${ROOMS}`)
   await guest.click('#title')
   await until(guest, `window.backrooms.coop().status === 'connected'`)
   await until(host, `window.backrooms.coop().status === 'connected'`, 30000)
@@ -89,7 +91,19 @@ const server = spawn(
     stdio: 'ignore',
   },
 )
-await wait(600)
+const rooms = spawn(
+  'wrangler',
+  ['dev', '--local', '--port', String(ROOMS_PORT), '--ip', '127.0.0.1'],
+  { cwd: `${root}server`, stdio: 'ignore' },
+)
+for (let i = 0; i < 60; i++) {
+  const up = await fetch(`http://127.0.0.1:${ROOMS_PORT}/rooms`).then(
+    (r) => r.ok,
+    () => false,
+  )
+  if (up) break
+  await wait(500)
+}
 const browsers: Browser[] = await Promise.all(
   [1, 2].map(() => launch({ executablePath: chrome, headless: true, args })),
 )
@@ -109,4 +123,5 @@ try {
 } finally {
   await Promise.all(browsers.map((b) => b.close()))
   server.kill()
+  rooms.kill()
 }
