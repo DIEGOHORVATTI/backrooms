@@ -1,4 +1,4 @@
-# Backrooms (pasta jogo) • instruções para o Claude
+# Backrooms (pasta game) • instruções para o Claude
 
 Jogo de terror em primeira pessoa para o celular, feito para o Ravi (até 7 anos),
 afilhado do Diego. Roda no navegador com three.js r170. Você grava tudo com uma
