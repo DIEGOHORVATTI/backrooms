@@ -19,6 +19,7 @@ export const player = {
   wantsCamera: false,
   cameraRaise: 0,
   cameraOn: false,
+  suit: 0,
 }
 
 export type Player = typeof player

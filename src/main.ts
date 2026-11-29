@@ -24,8 +24,9 @@ import { toggleCamera, toggleNightShot, toggleZoom } from './player/camcorder'
 import { updatePlayer } from './player/controller'
 import { bindInput, lockPointer } from './player/input'
 import { player } from './player/state'
+import { SUITS, dyeSuit, saveSuit, savedSuit } from './player/suit'
 import { adaptResolution, camera, post, renderFrame, scene } from './render/renderer'
-import { byId } from './ui/dom'
+import { byId, toast } from './ui/dom'
 import { updateHud } from './ui/hud'
 import { clamp } from './util/math'
 import { updateLights } from './world/lights'
@@ -35,11 +36,14 @@ import type { Stage } from './world/stage'
 
 const EXIT_REACH = 1
 const DOOR_REACH = 0.75
+const WARDROBE_REACH = 0.9
 
 let body: Body | null = null
 const ready = Promise.all([loadBody(scene), loadProps(), loadEntities(), setupCoop()]).then(
   ([b]) => {
     body = b
+    player.suit = savedSuit()
+    dyeSuit(b, player.suit)
     for (const e of roster) scene.add(e.obj)
   },
 )
@@ -68,7 +72,22 @@ byId('again').addEventListener('click', enterLobby)
 
 const near = (x: number, z: number, r: number) => Math.hypot(x - player.x, z - player.z) < r
 
+let closetArmed = true
+
+function useWardrobe(stage: Stage) {
+  if (!stage.wardrobe || !body) return
+  const d = Math.hypot(stage.wardrobe.x - player.x, stage.wardrobe.z - player.z)
+  if (d > WARDROBE_REACH * 1.6) closetArmed = true
+  if (d > WARDROBE_REACH || !closetArmed) return
+  closetArmed = false
+  player.suit = (player.suit + 1) % SUITS.length
+  dyeSuit(body, player.suit)
+  saveSuit(player.suit)
+  toast(`TRAJE ${SUITS[player.suit].name}`)
+}
+
 function checkTriggers(stage: Stage) {
+  useWardrobe(stage)
   if (stage.exit && near(stage.exit.x, stage.exit.z, EXIT_REACH)) return reachedExit()
   const door = stage.doors.find((d) => near(d.x, d.z, DOOR_REACH))
   if (door) useDoor(door.action)

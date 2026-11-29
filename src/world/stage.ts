@@ -29,6 +29,7 @@ export type Stage = {
   exit: Point | null
   radio: Point | null
   doors: LobbyDoor[]
+  wardrobe?: Point
   start: Point & { yaw: number }
   tick: (dt: number, px: number, pz: number) => void
   leave: () => void

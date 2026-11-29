@@ -7,6 +7,7 @@ import { addFixtures, addFloorAndCeiling, addWalls } from './shell'
 import { type DoorAction, type LobbyDoor, applyAtmosphere, ceilingFixtures, mount } from './stage'
 import { THEMES, surfacesOf } from './themes'
 import { roomSegments, segmentBox } from './walls'
+import { wardrobe } from './wardrobe'
 
 const LOBBY_W = 3
 const LOBBY_D = 2
@@ -35,6 +36,10 @@ export function buildLobby() {
     drawing.position.z += WALL_THICKNESS / 2
     group.add(drawing)
   }
+  const closet = wardrobe()
+  closet.position.set(WALL_THICKNESS / 2 + 0.3, 0, CELL)
+  closet.rotation.y = Math.PI / 2
+  group.add(closet)
   const doors: LobbyDoor[] = DOORS.map((d) => ({ x: d.x, z: 0.2, action: d.action }))
   const props = new THREE.Group()
   group.add(props)
@@ -43,11 +48,14 @@ export function buildLobby() {
     group,
     props,
     plan: office(GRID, GRID, rng(1)),
-    collision: new Collision(segs.map(segmentBox)),
+    collision: Object.assign(new Collision(segs.map(segmentBox)), {
+      props: [[0, CELL - 0.6, WALL_THICKNESS / 2 + 0.6, CELL + 0.6]],
+    }),
     fixtures,
     exit: null,
     radio: null,
     doors,
+    wardrobe: { x: WALL_THICKNESS / 2 + 1.0, z: CELL },
     start: { x: 1.5 * CELL, z: LOBBY_D * CELL - 1.2, yaw: 0 },
     tick: () => {},
     leave: () => {},

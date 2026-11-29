@@ -16,10 +16,11 @@ import {
   reachedExit,
 } from '../game/flow'
 import { session } from '../game/session'
+import { dyeSuit } from '../player/suit'
 import { type Body, gaitAmount, loadBody, poseBody, strideRate } from '../player/body'
 import { player } from '../player/state'
 import { scene } from '../render/renderer'
-import { byId } from '../ui/dom'
+import { byId, toast } from '../ui/dom'
 import { clamp, damp, wrapAngle } from '../util/math'
 import { PLAYER_RADIUS, RUN_SPEED, WALK_SPEED } from '../config'
 import type { Collision } from '../world/collision'
@@ -31,20 +32,13 @@ const SEND_EVERY = 1 / 15
 let ghost: Body | null = null
 let remote: Pose | null = null
 let mirror: HunterSnapshot | null = null
-const shown = { x: 0, z: 0, yaw: 0, stride: 0, speed: 0 }
+const shown = { x: 0, z: 0, yaw: 0, stride: 0, speed: 0, suit: 0 }
 let sendIn = 0
 const ghostSteps = { last: 0, sound: null as PannerNode | null }
 
 const isHost = () => net.role === 'host' && connected()
 const isGuest = () => net.role === 'guest' && connected()
 export const runsEntities = () => net.role !== 'guest' || !connected()
-
-function toast(text: string) {
-  const el = byId('toast')
-  el.textContent = text
-  el.classList.add('on')
-  setTimeout(() => el.classList.remove('on'), 3200)
-}
 
 const STATUS_TEXT = {
   off: '',
@@ -71,6 +65,7 @@ function localPose(): Pose {
     forward: moving ? (player.vx * -sin + player.vz * -cos) / speed : 1,
     raise: player.cameraRaise,
     crouch: player.crouch,
+    suit: player.suit,
   }
 }
 
@@ -207,6 +202,10 @@ function showGhost(dt: number) {
   shown.x += (remote.x - shown.x) * k
   shown.z += (remote.z - shown.z) * k
   shown.yaw += wrapAngle(remote.yaw - shown.yaw) * k
+  if ((remote.suit ?? 0) !== shown.suit) {
+    shown.suit = remote.suit ?? 0
+    dyeSuit(ghost, shown.suit)
+  }
   shown.speed += (remote.speed - shown.speed) * damp(6, dt)
   const amount = gaitAmount(shown.speed)
   shown.stride += dt * shown.speed * strideRate(amount, remote.run, remote.sideways, remote.forward)

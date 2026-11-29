@@ -11,3 +11,13 @@ export function showScreen(id: Screen | null) {
 }
 
 export const TOUCH_BUTTONS = ['bRun', 'bNv', 'bCam'] as const
+
+let toastTimer = 0
+
+export function toast(text: string) {
+  const el = byId('toast')
+  el.textContent = text
+  el.classList.add('on')
+  clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => el.classList.remove('on'), 3200)
+}
