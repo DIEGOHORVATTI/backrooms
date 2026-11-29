@@ -1,5 +1,6 @@
 import type { SoundProfile } from '../audio/ambience'
 import type { PropSet } from './props/sets'
+import type { FeatureName } from './features'
 import type { FixtureStyle } from './shell'
 import {
   type SurfaceSet,
@@ -24,6 +25,7 @@ export type Theme = {
   outdoor: boolean
   pipes: boolean
   fixture: FixtureStyle
+  feature: FeatureName | null
   sound: SoundProfile
   surfaces: () => SurfaceSet
 }
@@ -42,6 +44,7 @@ export const THEMES = {
     outdoor: false,
     pipes: false,
     fixture: 'troffer',
+    feature: null,
     sound: {
       floor: 'carpet',
       hum: 0.035,
@@ -68,6 +71,7 @@ export const THEMES = {
     outdoor: false,
     pipes: true,
     fixture: 'troffer',
+    feature: null,
     sound: {
       floor: 'concrete',
       hum: 0.02,
@@ -94,6 +98,7 @@ export const THEMES = {
     outdoor: false,
     pipes: false,
     fixture: 'troffer',
+    feature: null,
     sound: {
       floor: 'carpet',
       hum: 0.03,
@@ -120,6 +125,7 @@ export const THEMES = {
     outdoor: true,
     pipes: false,
     fixture: 'troffer',
+    feature: 'fountain',
     sound: {
       floor: 'grass',
       hum: 0,
@@ -146,6 +152,7 @@ export const THEMES = {
     outdoor: false,
     pipes: false,
     fixture: 'troffer',
+    feature: 'pits',
     sound: {
       floor: 'water',
       hum: 0.015,
@@ -172,6 +179,7 @@ export const THEMES = {
     outdoor: false,
     pipes: false,
     fixture: 'troffer',
+    feature: null,
     sound: {
       floor: 'carpet',
       hum: 0.05,
@@ -203,6 +211,7 @@ export const THEMES = {
     outdoor: false,
     pipes: false,
     fixture: 'bulb',
+    feature: 'elevators',
     sound: {
       floor: 'carpet',
       hum: 0.025,

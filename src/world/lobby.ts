@@ -49,5 +49,7 @@ export function buildLobby() {
     radio: null,
     doors,
     start: { x: 1.5 * CELL, z: LOBBY_D * CELL - 1.2, yaw: 0 },
+    tick: () => {},
+    leave: () => {},
   })
 }

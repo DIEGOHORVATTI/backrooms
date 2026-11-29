@@ -1,6 +1,6 @@
 # Backrooms (pasta game) • instruções para o Claude
 
-Jogo de terror em primeira pessoa para o celular, feito para o Ravi (até 7 anos),
+Jogo de terror em primeira pessoa para o celular, feito para o Ravi, com classificação até 12 anos,
 afilhado do Diego. Roda no navegador com three.js r170. Você grava tudo com uma
 filmadora VHS e atravessa uma escada de níveis. Cada nível tem a sua entidade,
 da mais fraca à mais forte (o Nível 0 tem o Pirata Clark, pedido do Ravi, na versão mais calma), e ela quase sempre espia de trás de uma
@@ -14,7 +14,8 @@ parede em vez de atacar. Sem backend por enquanto: o link "chamar amigo" só ger
   visão (`collision.ts`, puro e testado), temas por nível (`themes.ts`), montagem da
   níveis (`stage.ts`, `shell.ts`, `walls.ts`, `door.ts`), sala inicial com as portas
   desenhadas a giz (`lobby.ts`, `chalkDoor.ts`), luzes
-  reaproveitadas (`lights.ts`) e móveis (`props/`: catálogo de modelos, cenas montadas e
+  reaproveitadas (`lights.ts`), elementos especiais de cada nível (`features/`: buracos com
+  escada nos Poolrooms, elevadores no Hotel, fonte no Nível 94) e móveis (`props/`: catálogo de modelos, cenas montadas e
   o conjunto de cada nível conforme a wiki dos Backrooms).
 - `src/entities/`: dados de cada entidade (`kinds.ts`), modelo GLB animado
   (`model.ts`), movimento por código para modelo sem animação (`motion.ts`), Smiler
@@ -44,6 +45,8 @@ parede em vez de atacar. Sem backend por enquanto: o link "chamar amigo" só ger
   `assets/` e registrar o autor em `CREDITS.txt` e na tela final do `index.html`.
 - Tokens do Sketchfab e do OpenRouter ficam em `../.env`. Nunca imprimir.
 - Publicar (Vercel) só com aprovação explícita do Diego.
+- Nada de arte com direito autoral de terceiros (ex.: quadros do Beksiński), mesmo que o
+  modelo esteja como CC-BY no Sketchfab: o repositório é público.
 
 ## Rodar
 

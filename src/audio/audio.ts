@@ -282,3 +282,25 @@ export function loudness() {
   }
   return { rms: Math.sqrt(sum / data.length), peak }
 }
+
+export function loopAt(x: number, z: number, freq: number, q: number, volume: number) {
+  if (!engine) return () => {}
+  const { ctx } = engine
+  const src = ctx.createBufferSource()
+  src.buffer = engine.noise
+  src.loop = true
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.value = freq
+  filter.Q.value = q
+  const gain = ctx.createGain()
+  gain.gain.value = volume
+  const pan = emitter(0.6)
+  placeAt(pan, x, 0.6, z)
+  src
+    .connect(filter)
+    .connect(gain)
+    .connect(pan ?? engine.bus)
+  src.start()
+  return () => src.stop()
+}

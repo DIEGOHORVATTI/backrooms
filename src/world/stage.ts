@@ -4,6 +4,7 @@ import { CELL, GRID, MAP_SIZE } from '../config'
 import { scene } from '../render/renderer'
 import { Collision } from './collision'
 import { addPipes, exitSign } from './decor'
+import { FEATURES } from './features'
 import { door, radio } from './door'
 import type { Fixture } from './lights'
 import { lightTheme } from './lights'
@@ -28,12 +29,16 @@ export type Stage = {
   radio: Point | null
   doors: LobbyDoor[]
   start: Point & { yaw: number }
+  tick: (dt: number, px: number, pz: number) => void
+  leave: () => void
+  featureCells?: [number, number][]
 }
 
 let current: Stage | null = null
 
 export function mount(stage: Stage) {
   if (current) {
+    current.leave()
     scene.remove(current.group)
     current.group.traverse((o) => {
       if (o instanceof THREE.InstancedMesh) o.dispose()
@@ -78,9 +83,19 @@ export function buildLevel(themeName: ThemeName) {
   const group = new THREE.Group()
   const segs = planSegments(plan)
   const pillars = plan.pillars.map(([vx, vy]): [number, number] => [vx * CELL, vy * CELL])
+  const [ex, ez] = farthestCell(plan)
+  const feature = theme.feature
+    ? FEATURES[theme.feature]({
+        plan,
+        random,
+        surfaces,
+        free: (cx, cz) => cx + cz >= 3 && !(cx === ex && cz === ez),
+      })
+    : null
   addWalls(group, surfaces, segs)
   addPillars(group, surfaces, pillars)
-  addFloorAndCeiling(group, surfaces, MAP_SIZE, MAP_SIZE, theme)
+  addFloorAndCeiling(group, surfaces, MAP_SIZE, MAP_SIZE, theme, feature?.holes)
+  if (feature) group.add(feature.group)
   if (theme.outdoor) {
     addHills(group, MAP_SIZE, random)
     addTown(group, MAP_SIZE, random)
@@ -92,7 +107,6 @@ export function buildLevel(themeName: ThemeName) {
     ...pillars.map(([x, z]) => pillarBox(x, z)),
   ])
 
-  const [ex, ez] = farthestCell(plan)
   const exit = { x: ex * CELL + CELL / 2, z: ez * CELL + CELL / 2 }
   const exitDoor = door()
   exitDoor.position.set(exit.x, 0, exit.z)
@@ -115,9 +129,13 @@ export function buildLevel(themeName: ThemeName) {
     collision.props = scatter(props, {
       random,
       set: theme.props,
-      skip: (cx, cz) => cx + cz < 2 || (cx === ex && cz === ez),
+      skip: (cx, cz) =>
+        cx + cz < 2 ||
+        (cx === ex && cz === ez) ||
+        !!feature?.cells.some(([fx, fz]) => fx === cx && fz === cz),
       wallsOf: (cx, cz) => wallsAround(plan, cx, cz),
     })
+  if (feature) collision.props.push(...feature.colliders)
 
   const yaw = canMove(plan, 0, 0, 1, 0) ? -Math.PI / 2 : Math.PI
   return mount({
@@ -131,5 +149,8 @@ export function buildLevel(themeName: ThemeName) {
     radio: radioSpot,
     doors: [],
     start: { x: CELL / 2, z: CELL / 2, yaw },
+    featureCells: feature?.cells,
+    tick: feature?.tick ?? (() => {}),
+    leave: feature?.leave ?? (() => {}),
   })
 }

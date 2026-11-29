@@ -127,3 +127,13 @@ export function playRadio(x: number, z: number, dt: number) {
   const f = MUSIC_BOX[Math.floor(Math.random() * MUSIC_BOX.length)]
   tone(f, f * 0.995, 0.9, 0.22, 'triangle', a.radioOut)
 }
+
+export function ding(at: AudioNode | null) {
+  tone(1318, 1316, 1.6, 0.18, 'sine', at)
+  tone(1046, 1045, 1.9, 0.16, 'sine', at, 0.45)
+}
+
+export function doorSlide(at: AudioNode | null) {
+  thump(700, 0.25, 0.9, at, 'bandpass', 0.6)
+  later(0.85, () => thump(260, 0.35, 0.12, at))
+}

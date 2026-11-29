@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { CEILING, CELL, WALL_THICKNESS } from '../config'
 import { fixtureMaterials, hillMaterial, type SurfaceSet, water } from '../render/materials'
 import { at, atFacingDown, atTurned, instancedChunks } from './instancing'
+import type { Hole } from './features/types'
 import type { Fixture } from './lights'
 import type { WallSegment } from './walls'
 
@@ -52,6 +53,7 @@ export function addFloorAndCeiling(
   w: number,
   d: number,
   ground: { water: boolean; outdoor: boolean },
+  holes: Hole[] = [],
 ) {
   const plane = (material: THREE.Material, y: number, tilt: number) => {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material)
@@ -60,9 +62,37 @@ export function addFloorAndCeiling(
     group.add(mesh)
     return mesh
   }
-  plane(surfaces.floor, 0, -Math.PI / 2).receiveShadow = true
+  if (holes.length) group.add(floorWithHoles(surfaces.floor, w, d, holes))
+  else plane(surfaces.floor, 0, -Math.PI / 2).receiveShadow = true
   if (!ground.outdoor) plane(surfaces.ceil, CEILING, Math.PI / 2)
   if (ground.water) plane(water, 0.14, -Math.PI / 2)
+}
+
+function floorWithHoles(material: THREE.Material, w: number, d: number, holes: Hole[]) {
+  const outline = new THREE.Shape([
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(w, 0),
+    new THREE.Vector2(w, -d),
+    new THREE.Vector2(0, -d),
+  ])
+  for (const h of holes) {
+    const r = h.size / 2
+    outline.holes.push(
+      new THREE.Path([
+        new THREE.Vector2(h.x - r, -(h.z - r)),
+        new THREE.Vector2(h.x - r, -(h.z + r)),
+        new THREE.Vector2(h.x + r, -(h.z + r)),
+        new THREE.Vector2(h.x + r, -(h.z - r)),
+      ]),
+    )
+  }
+  const geo = new THREE.ShapeGeometry(outline)
+  const uv = geo.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / w, -uv.getY(i) / d)
+  const mesh = new THREE.Mesh(geo, material)
+  mesh.rotation.x = -Math.PI / 2
+  mesh.receiveShadow = true
+  return mesh
 }
 
 export type FixtureStyle = 'troffer' | 'bulb'

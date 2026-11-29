@@ -87,6 +87,7 @@ export function exposeTestHooks() {
       active: () => LEVELS[session.level].entity,
       ladder: () => LEVELS.map((l) => l.entity),
       plan: () => session.stage?.plan,
+      features: () => session.stage?.featureCells ?? [],
       props: () => ({
         all:
           session.stage?.props.children.map((o) => [
