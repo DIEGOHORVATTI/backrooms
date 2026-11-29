@@ -14,8 +14,8 @@ Brasil) e na App Store. Relatório completo em `../../reports/Mercado de jogos B
 | Chat de voz ruim que derruba a partida                        | não temos chat de voz (falem pelo WhatsApp ou Discord)                   |
 | Jogo trava ou cai ao ir para o fundo do celular               | ⬜ testar no celular                                                     |
 | Queda de FPS e lag em celular fraco                           | ⬜ testar em celular fraco; já há resolução adaptativa                   |
-| Download pesado (200 MB ou mais)                              | ⬜ hoje cerca de 30 MB, o Pirata Clark sozinho tem 9,4 MB                |
-| Poucas fases e jogo curto (12 a 90 minutos)                   | ⬜ 9 níveis; falta medir quanto tempo leva                               |
+| Download pesado (200 MB ou mais)                              | ✅ cerca de 16 MB no total, Pirata Clark com 2,5 MB                      |
+| Poucas fases e jogo curto (12 a 90 minutos)                   | ⬜ 11 níveis; falta medir quanto tempo leva                              |
 | Fases com nome errado e monstros fora do cânone ou ridículos  | ✅ níveis e entidades da wiki                                            |
 | Monstro aparece perto demais para reagir, ou nunca é visto    | ✅ o monstro espia antes; ⬜ conferir se dá tempo de fugir               |
 | Timer forçado                                                 | ✅ sem timer                                                             |
@@ -37,5 +37,5 @@ Brasil) e na App Store. Relatório completo em `../../reports/Mercado de jogos B
 - Multiplayer por Wi-Fi local, sem internet.
 - Modo explorar livre, sem monstros e sem timer.
 - Modo sobrevivência e checkpoints.
-- Roupas para o personagem, lista de amigos, jogar como o monstro.
+- ✅ Roupas para o personagem (guarda-roupa na sala inicial); lista de amigos e jogar como o monstro.
 - Suporte a controle (gamepad).
