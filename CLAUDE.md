@@ -40,7 +40,8 @@ link `?room=`; o servidor público do PeerJS só apresenta os dois navegadores.
 - Android (TWA): `twa/twa-manifest.json` e o workflow manual `.github/workflows/android.yml`
   (Bubblewrap na nuvem; nunca buildar Android local). A chave de upload fica fora do repo e vai
   para os secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_PASSWORD`.
-  A cada versão, subir `appVersionCode` e `appVersion`. Política de privacidade em `privacy.html`.
+  `tools/android-key.sh` cria a chave e a senha em `../` (fora do repo), envia os secrets e
+  dispara o build. A cada versão, subir `appVersionCode` e `appVersion`. Política de privacidade em `privacy.html`.
 - `assets/`: modelos CC-BY do Sketchfab (autores em `CREDITS.txt`) e texturas CC0.
 
 ## Regras
