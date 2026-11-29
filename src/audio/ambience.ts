@@ -1,5 +1,6 @@
 import { pick, between } from '../util/math'
-import { audio, impulse, level } from './audio'
+import { audio, level } from './audio'
+import { impulse } from './sources'
 import {
   FAR,
   type Surface,

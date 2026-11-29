@@ -26,7 +26,7 @@ link `?room=`; o servidor público do PeerJS só apresenta os dois navegadores.
 - `src/game/`: escada de níveis (`levels.ts`), estado da partida e fluxo (sala → porta
   → níveis → fim).
 - `src/render/`: renderer com o filtro VHS, texturas geradas em canvas e materiais.
-- `src/audio/`: todo o som é sintetizado com Web Audio. `audio.ts` é o motor (eco por
+- `src/audio/`: todo o som é sintetizado com Web Audio. `audio.ts` é o motor (geradores em `sources.ts`, eco por
   ambiente, canais contínuos), `sfx.ts` os efeitos (passos por tipo de chão, portas,
   pancadas, gotas, faíscas), `voices.ts` a voz de cada entidade e `ambience.ts` o clima de
   cada nível (vento em rajadas, água, tensão, coração, sons suspeitos aleatórios).
