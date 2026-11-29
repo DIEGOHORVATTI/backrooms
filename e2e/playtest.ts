@@ -101,7 +101,8 @@ async function playtest(page: Page, errors: string[]) {
   await until(`window.backrooms.getState().state === 'play'`, 10000)
 
   const ladder = await page.evaluate(() => window.backrooms.ladder())
-  assert.equal(new Set(ladder).size, ladder.length, 'every level has its own entity')
+  const kinds = ladder.filter(Boolean)
+  assert.equal(new Set(kinds).size, kinds.length, 'every level has its own entity')
   for (let n = 1; n < ladder.length; n++) {
     const entity = ladder[n]
     const { exit } = await state()

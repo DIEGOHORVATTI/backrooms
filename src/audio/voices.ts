@@ -42,6 +42,13 @@ export const VOICES: Record<EntityKind, Voice> = {
       tone(400, 950, 1.1, 0.29, 'square', at, 0.6)
     },
   },
+  faceling: {
+    near: (at) => tone(180, 150, 1.4, 0.12, 'triangle', at),
+    chase: (at) => {
+      tone(220, 90, 1.2, 0.5, 'sawtooth', at)
+      repeat(3, 0.25, () => thump(700, 0.3, 0.1, at))
+    },
+  },
   moth: {
     near: (at) => flutter(at, 1),
     chase: (at) => {

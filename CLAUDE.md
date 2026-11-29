@@ -15,12 +15,13 @@ link `?room=`; o servidor público do PeerJS só apresenta os dois navegadores.
   níveis (`stage.ts`, `shell.ts`, `walls.ts`, `door.ts`), sala inicial com as portas
   desenhadas a giz (`lobby.ts`, `chalkDoor.ts`), luzes
   reaproveitadas (`lights.ts`), elementos especiais de cada nível (`features/`: buracos com
-  escada nos Poolrooms, elevadores no Hotel, fonte no Nível 94, vapor no Nível 2, balões e
+  escada nos Poolrooms, elevadores no Hotel, fonte no Nível 94, vapor no Nível 2, geradores no Nível 3, balões e
   confete no Level Fun), sorrisos no céu do Nível 94 (`skySmiles.ts`) e móveis (`props/`: catálogo de modelos, cenas montadas e
   o conjunto de cada nível conforme a wiki dos Backrooms).
 - `src/entities/`: dados de cada entidade (`kinds.ts`), modelo GLB animado
   (`model.ts`), movimento por código para modelo sem animação (`motion.ts`), Smiler e
-  vulto de olhos vermelhos procedurais (`smiler.ts`), onde aparecer e se esconder
+  vulto de olhos vermelhos procedurais (`smiler.ts`). Guarda-roupa da sala inicial: `world/wardrobe.ts` e
+  cor do traje em `player/suit.ts`, onde aparecer e se esconder
   (`spots.ts`) e comportamento (`brain.ts`: espiar, encarar, sumir, às vezes perseguir).
 - `src/player/`: estado, controles (teclado, mouse e toque), corpo de hazmat posado
   à mão (`body.ts`) e filmadora (`camcorder.ts`).

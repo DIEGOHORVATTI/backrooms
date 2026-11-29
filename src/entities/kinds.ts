@@ -16,6 +16,16 @@ export const KINDS: Record<EntityKind, KindConfig> = {
     animSpeed: 0.85,
     step: steps(150, 0.9),
   },
+  faceling: {
+    height: 1.85,
+    creep: 0.75,
+    leave: 1.0,
+    chase: 2.55,
+    chaseChance: 0.29,
+    rest: [11, 21],
+    animSpeed: 1,
+    step: steps(220, 0.45),
+  },
   partygoer: {
     height: 2.35,
     creep: 0.7,
@@ -93,6 +103,7 @@ type ModelSource = { url: string; baseYaw: number; motion: Motion }
 export const MODELS: Partial<Record<EntityKind, ModelSource>> = {
   clark: { url: 'assets/models/monster.glb', baseYaw: -Math.PI / 2, motion: MOTIONS.float },
   partygoer: { url: 'assets/models/partygoer.glb', baseYaw: 0, motion: MOTIONS.float },
+  faceling: { url: 'assets/models/faceling.glb', baseYaw: 0, motion: MOTIONS.float },
   moth: { url: 'assets/models/moth.glb', baseYaw: 0, motion: MOTIONS.hover },
   bacteria: { url: 'assets/models/bacteria.glb', baseYaw: 0, motion: MOTIONS.float },
   hound: { url: 'assets/models/hound.glb', baseYaw: -Math.PI / 2, motion: MOTIONS.crawl },
