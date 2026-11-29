@@ -3,7 +3,7 @@ import { roster } from '../entities/roster'
 import { peekSpot } from '../entities/spots'
 import { LEVELS } from '../game/levels'
 import { session } from '../game/session'
-import { useDoor } from '../game/flow'
+import { goLevel, useDoor } from '../game/flow'
 import { player } from '../player/state'
 import { renderScale } from '../render/renderer'
 import type { DoorAction } from '../world/stage'
@@ -47,6 +47,18 @@ export function exposeTestHooks() {
       chase: () => chase(hunter()),
       hideAll: () => roster.forEach((e) => hide(e, 999)),
       door: (action: DoorAction) => useDoor(action),
+      jump: (n: number) => goLevel(n),
+      showcase: (x: number, z: number) => {
+        const e = hunter()
+        session.hunter = null
+        Object.assign(e, { x, z })
+        e.obj.position.set(x, 0, z)
+        e.obj.rotation.set(0, Math.atan2(player.x - x, player.z - z), 0)
+        e.obj.visible = true
+        e.inner.visible = true
+        e.inner.rotation.y = e.anim.facing()
+        e.anim.update(0.5)
+      },
       active: () => LEVELS[session.level].entity,
       ladder: () => LEVELS.map((l) => l.entity),
       plan: () => session.stage?.plan,

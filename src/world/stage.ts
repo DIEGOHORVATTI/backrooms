@@ -7,7 +7,7 @@ import type { Fixture } from './lights'
 import { lightTheme } from './lights'
 import { type Plan, canMove, farthestCell, office, rng, wallsAround } from './office'
 import { scatter } from './props'
-import { addFixtures, addFloorAndCeiling, addPillars, addWalls } from './shell'
+import { addFixtures, addFloorAndCeiling, addHills, addPillars, addWalls } from './shell'
 import { THEMES, type ThemeName, surfacesOf } from './themes'
 import { pillarBox, planSegments, segmentBox } from './walls'
 
@@ -78,8 +78,9 @@ export function buildLevel(themeName: ThemeName) {
   const pillars = plan.pillars.map(([vx, vy]): [number, number] => [vx * CELL, vy * CELL])
   addWalls(group, surfaces, segs)
   addPillars(group, surfaces, pillars)
-  addFloorAndCeiling(group, surfaces, MAP_SIZE, MAP_SIZE, theme.water)
-  const fixtures = ceilingFixtures(GRID, GRID, random, theme.lampsOn)
+  addFloorAndCeiling(group, surfaces, MAP_SIZE, MAP_SIZE, theme)
+  if (theme.outdoor) addHills(group, MAP_SIZE, random)
+  const fixtures = theme.outdoor ? [] : ceilingFixtures(GRID, GRID, random, theme.lampsOn)
   addFixtures(group, fixtures, theme.light)
   const collision = new Collision([
     ...segs.map(segmentBox),

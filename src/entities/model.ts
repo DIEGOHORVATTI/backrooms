@@ -3,6 +3,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { EntityKind } from '../game/levels'
 import { KINDS } from './kinds'
+import { type Motion, driftAnimator } from './motion'
 import { type Animator, type Clip, blankEntity } from './types'
 
 const CLIP_NAMES: [Clip, RegExp][] = [
@@ -84,9 +85,12 @@ function animator(
     attack.clampWhenFinished = true
   }
   const yaw = facingPerClip(root, clips, baseYaw)
+  const stillWhenIdle = !animations.some((a) => /idle|stand|breath/i.test(a.name))
   let current: THREE.AnimationAction | null = null
+  let wanted: Clip = 'idle'
   let facing = 0
   const play = (clip: Clip) => {
+    wanted = clip
     const next = clips.get(clip) ?? clips.get('run')
     if (!next || next === current) return
     next.reset().fadeIn(FADE).play()
@@ -99,13 +103,13 @@ function animator(
     play,
     update: (dt) => mixer.update(dt),
     setSpeed: (k) => {
-      if (current) current.timeScale = k
+      if (current) current.timeScale = stillWhenIdle && wanted === 'idle' ? 0 : k
     },
     facing: () => facing,
   }
 }
 
-export function makeModelEntity(kind: EntityKind, gltf: GLTF, baseYaw: number) {
+export function makeModelEntity(kind: EntityKind, gltf: GLTF, baseYaw: number, motion: Motion) {
   const cfg = KINDS[kind]
   const fit = fitToHeight(gltf, cfg.height)
   const inner = SkeletonUtils.clone(gltf.scene)
@@ -118,7 +122,9 @@ export function makeModelEntity(kind: EntityKind, gltf: GLTF, baseYaw: number) {
   const obj = new THREE.Group()
   obj.add(inner)
   obj.visible = false
-  const anim = animator(inner, gltf.animations, baseYaw)
+  const anim = gltf.animations.length
+    ? animator(inner, gltf.animations, baseYaw)
+    : driftAnimator(inner, motion, baseYaw)
   inner.rotation.y = anim.facing()
   return blankEntity(kind, cfg, obj, inner, anim)
 }

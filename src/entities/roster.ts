@@ -15,7 +15,10 @@ export async function loadEntities() {
   const loaded = await Promise.all(
     (Object.keys(MODELS) as EntityKind[]).map(async (kind) => {
       const model = MODELS[kind]
-      return model && makeModelEntity(kind, await loader.loadAsync(model.url), model.baseYaw)
+      return (
+        model &&
+        makeModelEntity(kind, await loader.loadAsync(model.url), model.baseYaw, model.motion)
+      )
     }),
   )
   for (const e of loaded) if (e) roster.push(e)

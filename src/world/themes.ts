@@ -2,6 +2,7 @@ import {
   type SurfaceSet,
   carpetedSurfaces,
   concreteSurfaces,
+  meadowSurfaces,
   officeSurfaces,
   tiledSurfaces,
   yellowSurfaces,
@@ -19,6 +20,7 @@ export type Theme = {
   lampsOn: number
   props: PropSet | null
   water: boolean
+  outdoor: boolean
   surfaces: () => SurfaceSet
 }
 
@@ -33,6 +35,7 @@ export const THEMES = {
     lampsOn: 0.88,
     props: 'mix',
     water: false,
+    outdoor: false,
     surfaces: yellowSurfaces,
   },
   concrete: {
@@ -45,6 +48,7 @@ export const THEMES = {
     lampsOn: 0.6,
     props: 'storage',
     water: false,
+    outdoor: false,
     surfaces: concreteSurfaces,
   },
   office: {
@@ -57,7 +61,21 @@ export const THEMES = {
     lampsOn: 0.7,
     props: 'office',
     water: false,
+    outdoor: false,
     surfaces: officeSurfaces,
+  },
+  meadow: {
+    fog: 0xb9c3c8,
+    fogDensity: 0.028,
+    light: 0xfff4dc,
+    sky: 0xdfe8ee,
+    ground: 0x56703a,
+    ambient: 1.1,
+    lampsOn: 0,
+    props: null,
+    water: false,
+    outdoor: true,
+    surfaces: meadowSurfaces,
   },
   pool: {
     fog: 0xa9c9cf,
@@ -69,6 +87,7 @@ export const THEMES = {
     lampsOn: 1,
     props: null,
     water: true,
+    outdoor: false,
     surfaces: tiledSurfaces,
   },
   red: {
@@ -81,6 +100,7 @@ export const THEMES = {
     lampsOn: 0.35,
     props: 'office',
     water: false,
+    outdoor: false,
     surfaces: () =>
       carpetedSurfaces({
         wallpaper: { base: '#7a1c14', stripe: 'rgba(40,0,0,.3)', motif: 'rgba(30,0,0,.35)' },
@@ -98,6 +118,7 @@ export const THEMES = {
     lampsOn: 0.75,
     props: 'home',
     water: false,
+    outdoor: false,
     surfaces: () =>
       carpetedSurfaces({
         wallpaper: {

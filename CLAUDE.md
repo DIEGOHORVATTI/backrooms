@@ -2,8 +2,8 @@
 
 Jogo de terror em primeira pessoa para o celular, feito para o Ravi (até 7 anos),
 afilhado do Diego. Roda no navegador com three.js r170. Você grava tudo com uma
-filmadora VHS e atravessa uma escada de níveis. Cada nível tem um só tipo de
-entidade, da mais fraca à mais forte, e ela quase sempre espia de trás de uma
+filmadora VHS e atravessa uma escada de níveis. Cada nível tem a sua entidade,
+da mais fraca à mais forte (o Nível 0 tem o Pirata Clark, pedido do Ravi, na versão mais calma), e ela quase sempre espia de trás de uma
 parede em vez de atacar. Sem backend por enquanto: o link "chamar amigo" só gera
 `?room=`.
 
@@ -16,7 +16,8 @@ parede em vez de atacar. Sem backend por enquanto: o link "chamar amigo" só ger
   desenhadas a giz (`lobby.ts`, `chalkDoor.ts`), luzes
   reaproveitadas (`lights.ts`) e móveis espalhados (`props.ts`).
 - `src/entities/`: dados de cada entidade (`kinds.ts`), modelo GLB animado
-  (`model.ts`), Smiler procedural (`smiler.ts`), onde aparecer e se esconder
+  (`model.ts`), movimento por código para modelo sem animação (`motion.ts`), Smiler
+  procedural (`smiler.ts`), onde aparecer e se esconder
   (`spots.ts`) e comportamento (`brain.ts`: espiar, encarar, sumir, às vezes perseguir).
 - `src/player/`: estado, controles (teclado, mouse e toque), corpo de hazmat posado
   à mão (`body.ts`) e filmadora (`camcorder.ts`).
@@ -34,7 +35,8 @@ parede em vez de atacar. Sem backend por enquanto: o link "chamar amigo" só ger
 - Arquivo acima de 300 linhas é sinal de problema: extraia.
 - Lógica pura (planta, colisão) não importa three nem o DOM, e tem teste.
 - Lint é `oxlint` e format é `oxfmt`. Nunca ESLint, Biome ou Prettier.
-- Modelo novo do Sketchfab: só CC-BY, encolher as texturas antes de entrar em
+- Modelo novo do Sketchfab: só CC-BY, encolher as texturas com
+  `bun tools/shrink-glb.ts bruto.glb assets/models/x.glb 1024` antes de entrar em
   `assets/` e registrar o autor em `CREDITS.txt` e na tela final do `index.html`.
 - Tokens do Sketchfab e do OpenRouter ficam em `../.env`. Nunca imprimir.
 - Publicar (Vercel) só com aprovação explícita do Diego.

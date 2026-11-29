@@ -34,9 +34,14 @@ for (let i = 1; i < POOLED_LIGHTS; i++) {
   pool.push({ light, fixture: null })
 }
 
+const sun = new THREE.DirectionalLight(0xfff4dc, 0)
+sun.position.set(-30, 60, -10)
+scene.add(sun)
+
 let ambientLevel = 0.22
 
 export function lightTheme(theme: Theme) {
+  sun.intensity = theme.outdoor ? 1.6 : 0
   ambient.color.set(theme.sky)
   ambient.groundColor.set(theme.ground)
   ambientLevel = theme.ambient

@@ -21,7 +21,10 @@ export function buildLobby() {
   const group = new THREE.Group()
   const segs = roomSegments(LOBBY_W, LOBBY_D)
   addWalls(group, surfaces, segs)
-  addFloorAndCeiling(group, surfaces, LOBBY_W * CELL, LOBBY_D * CELL, false)
+  addFloorAndCeiling(group, surfaces, LOBBY_W * CELL, LOBBY_D * CELL, {
+    water: false,
+    outdoor: false,
+  })
   const fixtures = ceilingFixtures(LOBBY_W, LOBBY_D, () => 0.5, 1)
   fixtures[fixtures.length - 1].flicker = true
   addFixtures(group, fixtures, THEMES.yellow.light)

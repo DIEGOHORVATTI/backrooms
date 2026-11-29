@@ -1,6 +1,16 @@
 import * as THREE from 'three'
 import { CEILING, CELL, MAP_SIZE } from '../config'
-import { YELLOW_WALLPAPER, concrete, glow, paint, photo, tiles, wallpaper } from './textures'
+import {
+  YELLOW_WALLPAPER,
+  concrete,
+  glow,
+  grass,
+  hedge,
+  paint,
+  photo,
+  tiles,
+  wallpaper,
+} from './textures'
 
 export type SurfaceSet = {
   wall: THREE.Material
@@ -137,6 +147,25 @@ export function officeSurfaces(): SurfaceSet {
     }),
   }
 }
+
+export function meadowSurfaces(): SurfaceSet {
+  const bush = new THREE.MeshStandardMaterial({
+    map: hedge(CELL / 1.2, CEILING / 1.2),
+    roughness: 1,
+  })
+  return {
+    wall: bush,
+    base: bush,
+    floor: new THREE.MeshStandardMaterial({ map: grass(MAP_SIZE / 2, MAP_SIZE / 2), roughness: 1 }),
+    ceil: bush,
+  }
+}
+
+export const hillMaterial = new THREE.MeshStandardMaterial({
+  color: 0x6f8f45,
+  roughness: 1,
+  flatShading: true,
+})
 
 export const water = new THREE.MeshStandardMaterial({
   color: 0x6fd0e0,

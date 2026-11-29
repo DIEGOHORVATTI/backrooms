@@ -72,8 +72,8 @@ async function playtest(page: Page, errors: string[]) {
   await shot('level0')
   assert.equal(
     await page.evaluate(() => window.backrooms.active()),
-    'partygoer',
-    'level 0 is the partygoer',
+    'clark',
+    'level 0 has the pirate Clark, as Ravi asked',
   )
 
   await page.keyboard.press('KeyC')
@@ -101,7 +101,7 @@ async function playtest(page: Page, errors: string[]) {
   await until(`window.backrooms.getState().state === 'play'`, 10000)
 
   const ladder = await page.evaluate(() => window.backrooms.ladder())
-  assert.deepEqual(ladder.slice(0, 1), ['partygoer'], 'the ladder starts with the weakest entity')
+  assert.equal(new Set(ladder).size, ladder.length, 'every level has its own entity')
   for (let n = 1; n < ladder.length; n++) {
     const entity = ladder[n]
     const { exit } = await state()

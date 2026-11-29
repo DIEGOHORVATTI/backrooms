@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { CEILING, CELL, WALL_THICKNESS } from '../config'
-import { fixtureMaterials, type SurfaceSet, water } from '../render/materials'
+import { fixtureMaterials, hillMaterial, type SurfaceSet, water } from '../render/materials'
 import { at, atFacingDown, atTurned, instancedChunks } from './instancing'
 import type { Fixture } from './lights'
 import type { WallSegment } from './walls'
@@ -51,7 +51,7 @@ export function addFloorAndCeiling(
   surfaces: SurfaceSet,
   w: number,
   d: number,
-  flooded: boolean,
+  ground: { water: boolean; outdoor: boolean },
 ) {
   const plane = (material: THREE.Material, y: number, tilt: number) => {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material)
@@ -61,8 +61,8 @@ export function addFloorAndCeiling(
     return mesh
   }
   plane(surfaces.floor, 0, -Math.PI / 2).receiveShadow = true
-  plane(surfaces.ceil, CEILING, Math.PI / 2)
-  if (flooded) plane(water, 0.14, -Math.PI / 2)
+  if (!ground.outdoor) plane(surfaces.ceil, CEILING, Math.PI / 2)
+  if (ground.water) plane(water, 0.14, -Math.PI / 2)
 }
 
 export function addFixtures(group: THREE.Group, fixtures: Fixture[], light: number) {
@@ -94,4 +94,16 @@ export function addFixtures(group: THREE.Group, fixtures: Fixture[], light: numb
     glowing,
     (m, i, [x, z]) => atFacingDown(m, i, x, CEILING - 0.06, z),
   )
+}
+
+export function addHills(group: THREE.Group, size: number, random: () => number) {
+  const geo = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2)
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2 + random() * 0.2
+    const r = size * (0.85 + random() * 0.35)
+    const hill = new THREE.Mesh(geo, hillMaterial)
+    hill.position.set(size / 2 + Math.cos(a) * r, -1, size / 2 + Math.sin(a) * r)
+    hill.scale.set(10 + random() * 14, 5 + random() * 9, 10 + random() * 14)
+    group.add(hill)
+  }
 }

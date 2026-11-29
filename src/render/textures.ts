@@ -169,3 +169,29 @@ export function paint(rx: number, ry: number, color: string) {
   ctx.fillRect(0, 190, 256, 66)
   return repeating(new THREE.CanvasTexture(c), rx, ry, true)
 }
+
+function foliage(rx: number, ry: number, base: string, size: number, density: number) {
+  const { c, ctx } = canvas(256)
+  ctx.fillStyle = base
+  ctx.fillRect(0, 0, 256, 256)
+  for (let i = 0; i < density; i++) {
+    const g = 70 + Math.random() * 90
+    ctx.fillStyle = `rgba(${g * 0.55},${g},${g * 0.35},${0.25 + Math.random() * 0.5})`
+    ctx.beginPath()
+    ctx.ellipse(
+      Math.random() * 256,
+      Math.random() * 256,
+      size * Math.random() + 1,
+      size * 0.5 * Math.random() + 1,
+      Math.random() * Math.PI,
+      0,
+      Math.PI * 2,
+    )
+    ctx.fill()
+  }
+  return repeating(new THREE.CanvasTexture(c), rx, ry, true)
+}
+
+export const grass = (rx: number, ry: number) => foliage(rx, ry, '#5e7a3a', 3, 9000)
+
+export const hedge = (rx: number, ry: number) => foliage(rx, ry, '#2f4a22', 9, 2600)
