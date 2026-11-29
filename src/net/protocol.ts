@@ -26,6 +26,7 @@ export type HunterSnapshot = {
   visible: boolean
   seen: boolean
   clip: Clip
+  pace: number
 }
 
 export type Message =

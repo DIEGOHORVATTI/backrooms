@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 const HEIGHT = 1.78
+const LEG = HEIGHT * 0.46
+const WALK_GAIT = 1.7
 const CAMCORDER_SIZE = 0.36
 const POCKET_PHASE = 0.35
 const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky']
@@ -114,6 +116,14 @@ export async function loadBody(scene: THREE.Scene): Promise<Body> {
   return { root, bones, camcorder }
 }
 
+export const gaitAmount = (speed: number) => THREE.MathUtils.clamp(speed / WALK_GAIT, 0, 1.3)
+
+export function strideRate(gait: number, run: number, sideways: number, forward: number) {
+  const a = (0.5 + 0.25 * run) * gait * Math.hypot(forward, 0.7 * sideways)
+  const step = Math.max(0.2, (2 * LEG * a) / Math.hypot(1, a))
+  return Math.PI / step
+}
+
 const smooth = (t: number) => THREE.MathUtils.smoothstep(THREE.MathUtils.clamp(t, 0, 1), 0, 1)
 
 function poseLegs(
@@ -200,7 +210,13 @@ export function poseBody(body: Body, st: Pose) {
   for (const b of Object.values(bones)) b.quaternion.copy(b.userData.bind)
   root.updateMatrixWorld(true)
   const world = (v: THREE.Vector3) => v.applyQuaternion(root.quaternion).normalize()
-  const lean = dir(st.sideways * 0.25 * st.run, 1, st.forward * 0.3 * st.run + 0.4 * crouch)
+  const t = performance.now() / 1000
+  const still = Math.max(0, 1 - st.speed * 2)
+  const lean = dir(
+    st.sideways * 0.25 * st.run + Math.sin(t * 0.45) * 0.035 * still,
+    1,
+    st.forward * 0.3 * st.run + 0.4 * crouch + Math.sin(t * 1.7) * 0.025 * still,
+  )
   aim(bones.Spine, bones.Spine1, world(lean))
   poseLegs(bones, st, world, crouch)
   const rise = poseArms(bones, st, world)

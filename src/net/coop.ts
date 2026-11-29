@@ -16,12 +16,13 @@ import {
   reachedExit,
 } from '../game/flow'
 import { session } from '../game/session'
-import { type Body, loadBody, poseBody } from '../player/body'
+import { type Body, gaitAmount, loadBody, poseBody, strideRate } from '../player/body'
 import { player } from '../player/state'
 import { scene } from '../render/renderer'
 import { byId } from '../ui/dom'
 import { clamp, damp, wrapAngle } from '../util/math'
-import { RUN_SPEED, WALK_SPEED } from '../config'
+import { PLAYER_RADIUS, RUN_SPEED, WALK_SPEED } from '../config'
+import type { Collision } from '../world/collision'
 import { connected, host, join, net, newRoom, on, onStatus, roomFromUrl, send } from './peer'
 import type { HunterSnapshot, Pose } from './protocol'
 
@@ -29,7 +30,8 @@ const SEND_EVERY = 1 / 15
 
 let ghost: Body | null = null
 let remote: Pose | null = null
-const shown = { x: 0, z: 0, yaw: 0, stride: 0 }
+let mirror: HunterSnapshot | null = null
+const shown = { x: 0, z: 0, yaw: 0, stride: 0, speed: 0 }
 let sendIn = 0
 const ghostSteps = { last: 0, sound: null as PannerNode | null }
 
@@ -91,7 +93,8 @@ function snapshot(e: Entity | null): HunterSnapshot | null {
     state: e.state,
     visible: e.obj.visible,
     seen: e.inner.visible,
-    clip: e.state === 'chase' ? 'run' : e.state !== 'hidden' && e.path.length ? 'walk' : 'idle',
+    clip: e.clip,
+    pace: e.pace,
   }
 }
 
@@ -100,11 +103,14 @@ function applyHunter(h: HunterSnapshot | null) {
   const e = roster.find((r) => r.kind === h.kind)
   if (!e) return
   session.hunter = e
-  Object.assign(e, { x: h.x, z: h.z, state: h.state })
+  if (!e.obj.visible && h.visible) Object.assign(e, { x: h.x, z: h.z })
+  e.state = h.state
   e.obj.visible = h.visible
-  e.obj.position.set(h.x, 0, h.z)
-  e.obj.rotation.set(0, h.yaw, h.lean)
+  mirror = h
+  e.clip = h.clip
   e.anim.play(h.clip)
+  const natural = ((h.clip === 'run' ? 3.6 : 1.3) * e.cfg.height) / 1.8
+  e.anim.setSpeed(h.clip === 'idle' ? e.cfg.animSpeed : clamp(h.pace / natural, 0.35, 1.6))
   e.inner.rotation.y = e.anim.facing()
 }
 
@@ -201,13 +207,15 @@ function showGhost(dt: number) {
   shown.x += (remote.x - shown.x) * k
   shown.z += (remote.z - shown.z) * k
   shown.yaw += wrapAngle(remote.yaw - shown.yaw) * k
-  shown.stride = remote.stride
+  shown.speed += (remote.speed - shown.speed) * damp(6, dt)
+  const amount = gaitAmount(shown.speed)
+  shown.stride += dt * shown.speed * strideRate(amount, remote.run, remote.sideways, remote.forward)
   poseBody(ghost, {
     x: shown.x,
     z: shown.z,
     yaw: shown.yaw,
     phase: shown.stride,
-    speed: clamp(remote.speed / 2.2, 0, 1.2),
+    speed: amount,
     run: remote.run,
     sideways: remote.sideways,
     forward: remote.forward,
@@ -215,8 +223,8 @@ function showGhost(dt: number) {
     crouch: remote.crouch,
     back: 0,
   })
-  const foot = Math.floor(remote.stride / Math.PI)
-  if (foot !== ghostSteps.last && remote.speed > 0.3)
+  const foot = Math.floor(shown.stride / Math.PI)
+  if (foot !== ghostSteps.last && shown.speed > 0.3)
     footstep(floorSurface(), remote.run > 0.5, spot(shown.x, shown.z, 0.1))
   ghostSteps.last = foot
 }
@@ -224,6 +232,17 @@ function showGhost(dt: number) {
 function animateMirroredHunter(dt: number) {
   const e = session.hunter
   if (!e || !session.stage) return
+  if (mirror) {
+    const k = damp(10, dt)
+    e.x += (mirror.x - e.x) * k
+    e.z += (mirror.z - e.z) * k
+    e.obj.position.set(e.x, 0, e.z)
+    e.obj.rotation.set(
+      0,
+      e.obj.rotation.y + wrapAngle(mirror.yaw - e.obj.rotation.y) * k,
+      mirror.lean,
+    )
+  }
   e.sound ??= emitter()
   placeAt(e.sound, e.x, 1.5, e.z)
   const d = Math.hypot(e.x - player.x, e.z - player.z)
@@ -243,4 +262,24 @@ export function coopTick(dt: number) {
     pose: { ...localPose(), lvl: session.level, mode: session.stage?.kind ?? 'lobby' },
   })
   if (isHost()) send({ t: 'hunter', hunter: snapshot(session.hunter) })
+}
+
+export function keepApart(collision: Collision) {
+  if (!remote || !connected() || !sameRoom()) return
+  let dx = player.x - shown.x
+  let dz = player.z - shown.z
+  let d = Math.hypot(dx, dz)
+  const min = PLAYER_RADIUS * 2
+  if (d >= min) return
+  if (d < 0.01) {
+    const side = isHost() ? 1 : -1
+    dx = Math.cos(player.yaw) * side
+    dz = -Math.sin(player.yaw) * side
+    d = 1
+  }
+  const push = min - d
+  const nx = player.x + (dx / d) * push
+  const nz = player.z + (dz / d) * push
+  if (!collision.blocked(nx, player.z)) player.x = nx
+  if (!collision.blocked(player.x, nz)) player.z = nz
 }

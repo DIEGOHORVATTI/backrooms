@@ -171,7 +171,7 @@ function walk(e: Entity, s: Senses, speed: number, dt: number) {
       e.x += (vx / len) * step
       e.z += (vz / len) * step
       heading = Math.atan2(vx, vz)
-      moved = speed
+      moved = step / dt
     }
   }
   e.obj.rotation.y += wrapAngle(heading - e.obj.rotation.y) * damp(6, dt)
@@ -189,10 +189,11 @@ function lean(e: Entity, dt: number) {
 }
 
 function animate(e: Entity, s: Senses, speed: number, dt: number) {
-  e.anim.play(e.state === 'chase' ? 'run' : speed > 0 ? 'walk' : 'idle')
-  const pace =
-    speed > 0 ? clamp(speed / (e.state === 'chase' ? e.cfg.chase : e.cfg.creep * 1.3), 0.6, 1.4) : 1
-  e.anim.setSpeed(e.cfg.animSpeed * pace)
+  e.pace += (speed - e.pace) * damp(8, dt)
+  e.clip = e.pace < 0.2 ? 'idle' : e.state === 'chase' && e.pace > 1.6 ? 'run' : 'walk'
+  e.anim.play(e.clip)
+  const natural = ((e.clip === 'run' ? 3.6 : 1.3) * e.cfg.height) / 1.8
+  e.anim.setSpeed(e.clip === 'idle' ? e.cfg.animSpeed : clamp(e.pace / natural, 0.35, 1.6))
   e.inner.rotation.y += wrapAngle(e.anim.facing() - e.inner.rotation.y) * damp(10, dt)
   e.inner.visible = s.dist < 3 || s.sight
   if (e.inner.visible) {

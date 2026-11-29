@@ -9,6 +9,7 @@ import {
   chooseTarget,
   coopTick,
   joinIfInvited,
+  keepApart,
   runsEntities,
   setupCoop,
 } from './net/coop'
@@ -102,6 +103,7 @@ function hum(fixture: { x: number; z: number } | null) {
 
 function play(dt: number, t: number, stage: Stage, own: Body) {
   updatePlayer(dt, t, stage.collision, own)
+  keepApart(stage.collision)
   stage.tick(dt, player.x, player.z)
   checkTriggers(stage)
   chooseTarget(session.hunter)

@@ -5,14 +5,13 @@ import { EYE_HEIGHT, HEAR_RUN, HEAR_WALK, RUN_SPEED, STAMINA, WALK_SPEED } from 
 import { camera } from '../render/renderer'
 import { clamp, damp } from '../util/math'
 import type { Collision } from '../world/collision'
-import { type Body, poseBody } from './body'
+import { type Body, type Pose, gaitAmount, poseBody, strideRate } from './body'
 import { updateCamcorder } from './camcorder'
 import { readMove } from './input'
 import { player } from './state'
 
 const BACKWARD_RUN = 0.75
 const CROUCH_SLOWDOWN = 0.45
-const STRIDE_PER_METRE = 3.9
 
 function move(dt: number, collision: Collision) {
   const input = readMove()
@@ -38,9 +37,22 @@ function move(dt: number, collision: Collision) {
   return running
 }
 
+function gait(speed: number): Pick<Pose, 'speed' | 'run' | 'sideways' | 'forward'> {
+  const sin = Math.sin(player.yaw)
+  const cos = Math.cos(player.yaw)
+  const moving = speed > 0.05
+  return {
+    speed: gaitAmount(speed),
+    run: clamp((speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1),
+    sideways: moving ? -(player.vx * cos + player.vz * -sin) / speed : 0,
+    forward: moving ? (player.vx * -sin + player.vz * -cos) / speed : 1,
+  }
+}
+
 function footsteps(dt: number, speed: number, running: boolean) {
   const before = player.stride
-  player.stride += dt * speed * STRIDE_PER_METRE
+  const g = gait(speed)
+  player.stride += dt * speed * strideRate(g.speed, g.run, g.sideways, g.forward)
   player.noise = speed > 3 ? HEAR_RUN : speed > 0.3 ? (player.crouch > 0.5 ? 1.5 : HEAR_WALK) : 0
   const footDown = Math.floor(before / Math.PI) !== Math.floor(player.stride / Math.PI)
   if (speed > 0.3 && footDown) footstep(floorSurface(), running)
@@ -70,21 +82,14 @@ function placeCamera(dt: number, speed: number, running: boolean, t: number) {
 }
 
 function poseOwnBody(body: Body, speed: number) {
-  const sin = Math.sin(player.yaw)
-  const cos = Math.cos(player.yaw)
-  const forwardV = player.vx * -sin + player.vz * -cos
-  const rightV = player.vx * cos + player.vz * -sin
-  const moving = speed > 0.05
-  const run = clamp((speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1)
+  const g = gait(speed)
+  const run = g.run
   poseBody(body, {
     x: player.x,
     z: player.z,
     yaw: player.yaw,
     phase: player.stride,
-    speed: clamp(speed / 2.2, 0, 1.2),
-    run,
-    sideways: moving ? -rightV / speed : 0,
-    forward: moving ? forwardV / speed : 1,
+    ...g,
     hold: player.cameraRaise,
     crouch: player.crouch,
     back: 0.17 + Math.max(0, -player.pitch) * 0.11 + 0.34 * player.crouch + 0.32 * run,

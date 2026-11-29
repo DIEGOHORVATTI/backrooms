@@ -43,6 +43,8 @@ export type Entity = {
   lurking: boolean
   sound: PannerNode | null
   skipped: number
+  clip: Clip
+  pace: number
 }
 
 export function blankEntity(
@@ -72,5 +74,7 @@ export function blankEntity(
     lurking: false,
     sound: null,
     skipped: 0,
+    clip: 'idle',
+    pace: 0,
   }
 }
