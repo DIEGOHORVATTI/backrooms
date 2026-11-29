@@ -46,6 +46,7 @@ const ready = Promise.all([loadBody(scene), loadProps(), loadEntities(), setupCo
 bindInput(isPlaying, { toggleCamera, toggleNightShot, toggleZoom })
 if (roomFromUrl()) byId('tapHint').textContent = 'toque para entrar na sala do amigo'
 exposeTestHooks()
+if (location.protocol === 'https:') navigator.serviceWorker?.register('sw.js')
 
 byId('title').addEventListener('click', async () => {
   if (session.status !== 'title') return

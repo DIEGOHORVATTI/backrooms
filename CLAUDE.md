@@ -35,6 +35,8 @@ link `?room=`; o servidor público do PeerJS só apresenta os dois navegadores.
   `coop.ts` a integração: quem cria a sala comanda os mobs e os níveis, o convidado espelha;
   os mobs miram no jogador mais perto (`entities/target.ts`).
 - `src/debug/hooks.ts`: `window.backrooms`, usado só pelo `e2e/playtest.ts`.
+- PWA: `manifest.webmanifest`, `sw.js` (cache das `assets/`, só em https) e `icons/`, gerados por
+  `bun tools/icons.ts`. É a base para a Play Store (TWA apontando para o domínio publicado).
 - `assets/`: modelos CC-BY do Sketchfab (autores em `CREDITS.txt`) e texturas CC0.
 
 ## Regras

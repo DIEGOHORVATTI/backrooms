@@ -5,4 +5,7 @@
 !assets
 !CREDITS.txt
 !vercel.json
+!manifest.webmanifest
+!sw.js
+!icons
 dist/*.map
