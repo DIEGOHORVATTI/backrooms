@@ -1,4 +1,5 @@
-import { emitter, placeAt, thump, tone } from '../audio/audio'
+import { emitter, later, placeAt, thump } from '../audio/audio'
+import { VOICES } from '../audio/voices'
 import { CROUCH_SIGHT_RANGE, HEAR_RUN, SIGHT_RANGE } from '../config'
 import { player, playerForward } from '../player/state'
 import { between, clamp, damp, wrapAngle } from '../util/math'
@@ -30,7 +31,7 @@ function leave(e: Entity, stage: Stage) {
 
 export function chase(e: Entity) {
   Object.assign(e, { state: 'chase', lostFor: 0, repathIn: 0, lastSeen: [player.x, player.z] })
-  tone(70, 45, 1.4, 0.5, 'sawtooth', e.sound)
+  VOICES[e.kind].chase(e.sound)
 }
 
 function decide(e: Entity, stage: Stage, close: boolean) {
@@ -58,6 +59,8 @@ function appear(e: Entity, stage: Stage, others: readonly Entity[]) {
   e.obj.rotation.y = Math.atan2(player.x - e.x, player.z - e.z)
   e.obj.visible = true
   e.anim.play('idle')
+  placeAt(e.sound, e.x, 1.5, e.z)
+  later(between(0.5, 2.5), () => VOICES[e.kind].near(e.sound))
   return true
 }
 
@@ -158,9 +161,11 @@ function animate(e: Entity, s: Senses, speed: number, dt: number) {
     e.anim.update(dt + e.skipped)
     e.skipped = 0
   } else e.skipped = Math.min(e.skipped + dt, 1)
-  if (e.cfg.step && speed > 0 && (e.stepIn -= dt * speed) <= 0) {
+  if (speed > 0 && (e.stepIn -= dt * speed) <= 0) {
     e.stepIn = 1.5
-    thump(e.cfg.step.freq, e.cfg.step.volume * (e.state === 'chase' ? 1.5 : 1), 0.22, e.sound)
+    const loud = e.state === 'chase' ? 1.5 : 1
+    if (e.cfg.step) thump(e.cfg.step.freq, e.cfg.step.volume * loud, 0.22, e.sound)
+    VOICES[e.kind].move?.(e.sound)
   }
   placeAt(e.sound, e.x, 1.5, e.z)
 }

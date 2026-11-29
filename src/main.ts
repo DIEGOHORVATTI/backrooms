@@ -1,6 +1,9 @@
 import * as THREE from 'three'
-import { playRadio, level, startAudio } from './audio/audio'
+import { updateAmbience } from './audio/ambience'
+import { level, startAudio } from './audio/audio'
+import { playRadio, spot, zap } from './audio/sfx'
 import { exposeTestHooks } from './debug/hooks'
+import { applyOrbit } from './debug/orbit'
 import { think } from './entities/brain'
 import { loadEntities, roster } from './entities/roster'
 import { caught, closeInvite, enterLobby, reachedExit, shareInvite, useDoor } from './game/flow'
@@ -15,7 +18,8 @@ import { byId } from './ui/dom'
 import { updateHud } from './ui/hud'
 import { clamp } from './util/math'
 import { updateLights } from './world/lights'
-import { cullProps, loadProps } from './world/props'
+import { loadProps } from './world/props/catalog'
+import { cullProps } from './world/props/scatter'
 import type { Stage } from './world/stage'
 
 const EXIT_REACH = 1
@@ -50,8 +54,16 @@ const near = (x: number, z: number, r: number) => Math.hypot(x - player.x, z - p
 
 function checkTriggers(stage: Stage) {
   if (stage.exit && near(stage.exit.x, stage.exit.z, EXIT_REACH)) return reachedExit()
-  const door = stage.doors.find((d) => d.ready() && near(d.x, d.z, DOOR_REACH))
+  const door = stage.doors.find((d) => near(d.x, d.z, DOOR_REACH))
   if (door) useDoor(door.action)
+}
+
+function tension() {
+  const e = session.hunter
+  if (!e || e.state === 'hidden') return e ? 0.12 : 0.04
+  if (e.state === 'chase') return 1
+  const d = Math.hypot(e.x - player.x, e.z - player.z)
+  return e.inner.visible ? clamp(1 - d / 20, 0.3, 0.7) : 0.25
 }
 
 function hum(fixture: { x: number; z: number } | null) {
@@ -62,11 +74,13 @@ function hum(fixture: { x: number; z: number } | null) {
 
 function play(dt: number, t: number, stage: Stage, own: Body) {
   updatePlayer(dt, t, stage.collision, own)
-  stage.tick(dt)
   checkTriggers(stage)
   if (session.hunter && isPlaying()) think(session.hunter, stage, roster, dt, caught)
   cullProps(stage.props, stage.collision, player.x, player.z, dt)
-  hum(updateLights(stage.fixtures, player.x, player.z, player.nightShot, dt, t))
+  const lights = updateLights(stage.fixtures, player.x, player.z, player.nightShot, dt, t)
+  hum(lights.nearest)
+  if (lights.sparked) zap(spot(lights.sparked.x, lights.sparked.z, 2.6))
+  updateAmbience(player.x, player.z, tension(), dt)
   if (session.portalShock > 0)
     post.uniforms.shock.value = Math.max(0, (session.portalShock -= dt) * 1.6)
   if (stage.radio) playRadio(stage.radio.x, stage.radio.z, dt)
@@ -95,6 +109,7 @@ function loop() {
   if (!stage || !body) return
   if (session.status === 'play') {
     play(dt, t, stage, body)
+    applyOrbit()
     adaptResolution(dt)
   } else if (session.status === 'caught') trembling(dt)
   renderFrame()

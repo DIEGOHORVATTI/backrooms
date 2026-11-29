@@ -130,11 +130,15 @@ function poseLegs(
     const ph = st.phase + offset
     const swing = Math.sin(ph) * (0.5 + 0.25 * run) * speed
     const lift = Math.max(0, Math.cos(ph)) * (0.8 + 0.6 * run) * speed + 0.06
-    const up = dir(sx * 0.07 + mx * swing, -1, mz * swing + lift * 0.25)
-      .lerp(dir(sx * 0.18 + mx * swing * 0.5, -0.25, 1 + mz * swing * 0.5), crouch)
+    const ownSide = (x: number, margin: number) => sx * Math.max(margin, sx * x)
+    const stance = 0.07 + 0.06 * Math.abs(mx) * speed
+    const thighX = ownSide(sx * stance + mx * swing * 0.7, 0.04)
+    const shinX = ownSide(mx * swing * 0.5, -0.02)
+    const up = dir(thighX, -1, mz * swing + lift * 0.25)
+      .lerp(dir(sx * 0.18 + thighX * 0.5, -0.25, 1 + mz * swing * 0.5), crouch)
       .normalize()
-    const low = dir(mx * swing * 0.8, -1, mz * swing * 0.8 - lift)
-      .lerp(dir(mx * swing * 0.4, -1, -0.25 - lift * 0.3), crouch)
+    const low = dir(shinX, -1, mz * swing * 0.8 - lift * Math.max(Math.abs(mz), 0.35))
+      .lerp(dir(shinX * 0.5, -1, -0.25 - lift * 0.3), crouch)
       .normalize()
     aim(b[`${side}UpLeg`], b[`${side}Leg`], world(up))
     aim(b[`${side}Leg`], b[`${side}Foot`], world(low))

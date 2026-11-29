@@ -63,3 +63,9 @@ home/tv: Reclaimed low wooden TV cabinet | by Juan Carlos | CC Attribution | htt
 [file] 5 (1):
      0: The Backrooms - Skin Stealer w/ animations | by jake25916 | CC Attribution | ...
 
+home/rack: Rusted metal shelf | by ELIZION | CC Attribution | https://sketchfab.com/3d-models/rusted-metal-shelf-b79b141b1eb74ce1bf7d0a23272d2846
+home/cabinet: Old Wooden Cabinet | by Helyeouka | CC Attribution | https://sketchfab.com/3d-models/old-wooden-cabinet-919f4e79b11d4feca575fdc9213109dd
+home/vending: Old Caffee Vending Machine | by gorzi | CC Attribution | https://sketchfab.com/3d-models/old-caffee-vending-machine-eb605bea59574e43a6abc4109798d36d
+home/house: Small Brick House | by jimbogies | CC Attribution | https://sketchfab.com/3d-models/small-brick-house-c9ef0a360eff405682015c8813eee41d
+home/car: Dirty Car - Cadillac 75 Sedan 1953 | by ROH3D | CC Attribution | https://sketchfab.com/3d-models/dirty-car-cadillac-75-sedan-1953-e08f2486cc0c49a7a2102561fb9b3377
+home/sofa: Vintage Sofa | by Jeremski | CC Attribution | https://sketchfab.com/3d-models/vintage-sofa-0ddbd945ebf5410da5fe7ae436784b18

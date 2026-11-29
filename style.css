@@ -53,19 +53,57 @@ canvas {
   display: flex;
 }
 #title {
-  background: transparent;
-  justify-content: space-between;
-  padding: 8vh 24px 10vh;
-  transition: opacity 0.5s;
+  background: #000;
+  justify-content: center;
+  padding: 24px;
+  cursor: pointer;
 }
-#title.walking {
-  opacity: 0;
-  pointer-events: none;
+#title h1 {
+  font:
+    700 clamp(40px, 12vw, 120px) / 1 'Courier New',
+    Courier,
+    monospace;
+  letter-spacing: 0.22em;
+  margin-right: -0.22em;
+  color: var(--tape);
+  text-shadow:
+    -2px 0 rgba(232, 52, 42, 0.55),
+    2px 0 rgba(80, 200, 255, 0.45),
+    0 0 18px rgba(237, 230, 204, 0.25);
+  animation: dying-tube 5s infinite;
 }
 #title p {
-  opacity: 0.55;
-  font-size: 18px;
+  position: absolute;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  font:
+    700 14px 'VCR OSD Mono',
+    'Courier New',
+    monospace;
+  letter-spacing: 0.2em;
+  color: var(--tape);
+  opacity: 0.5;
   animation: pulse 1.6s infinite;
+}
+@keyframes dying-tube {
+  0%,
+  7%,
+  9%,
+  61%,
+  63%,
+  100% {
+    opacity: 1;
+  }
+  8% {
+    opacity: 0.15;
+  }
+  62% {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #title h1 {
+    animation: none;
+  }
 }
 @keyframes pulse {
   50% {

@@ -14,6 +14,7 @@ const keys = new Set<string>()
 const stick = { id: null as number | null, sx: 0, sy: 0, dx: 0, dy: 0 }
 const lookTouch = { id: null as number | null, x: 0, y: 0 }
 let runButton = false
+export const forcedMove = { forward: 0, strafe: 0 }
 
 export type Actions = {
   toggleCamera: () => void
@@ -126,8 +127,8 @@ export function bindInput(isPlaying: () => boolean, actions: Actions) {
 }
 
 export function readMove() {
-  let forward = -stick.dy
-  let strafe = stick.dx
+  let forward = -stick.dy + forcedMove.forward
+  let strafe = stick.dx + forcedMove.strafe
   if (keys.has('KeyW') || keys.has('ArrowUp')) forward += 1
   if (keys.has('KeyS') || keys.has('ArrowDown')) forward -= 1
   if (keys.has('KeyD') || keys.has('ArrowRight')) strafe += 1

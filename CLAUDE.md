@@ -14,7 +14,8 @@ parede em vez de atacar. Sem backend por enquanto: o link "chamar amigo" só ger
   visão (`collision.ts`, puro e testado), temas por nível (`themes.ts`), montagem da
   níveis (`stage.ts`, `shell.ts`, `walls.ts`, `door.ts`), sala inicial com as portas
   desenhadas a giz (`lobby.ts`, `chalkDoor.ts`), luzes
-  reaproveitadas (`lights.ts`) e móveis espalhados (`props.ts`).
+  reaproveitadas (`lights.ts`) e móveis (`props/`: catálogo de modelos, cenas montadas e
+  o conjunto de cada nível conforme a wiki dos Backrooms).
 - `src/entities/`: dados de cada entidade (`kinds.ts`), modelo GLB animado
   (`model.ts`), movimento por código para modelo sem animação (`motion.ts`), Smiler
   procedural (`smiler.ts`), onde aparecer e se esconder
@@ -24,7 +25,10 @@ parede em vez de atacar. Sem backend por enquanto: o link "chamar amigo" só ger
 - `src/game/`: escada de níveis (`levels.ts`), estado da partida e fluxo (sala → porta
   → níveis → fim).
 - `src/render/`: renderer com o filtro VHS, texturas geradas em canvas e materiais.
-- `src/audio/audio.ts`: todo o som é sintetizado com Web Audio.
+- `src/audio/`: todo o som é sintetizado com Web Audio. `audio.ts` é o motor (eco por
+  ambiente, canais contínuos), `sfx.ts` os efeitos (passos por tipo de chão, portas,
+  pancadas, gotas, faíscas), `voices.ts` a voz de cada entidade e `ambience.ts` o clima de
+  cada nível (vento em rajadas, água, tensão, coração, sons suspeitos aleatórios).
 - `src/debug/hooks.ts`: `window.backrooms`, usado só pelo `e2e/playtest.ts`.
 - `assets/`: modelos CC-BY do Sketchfab (autores em `CREDITS.txt`) e texturas CC0.
 

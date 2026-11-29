@@ -1,18 +1,27 @@
 import { EYE_HEIGHT } from '../config'
 
-type Engine = {
+export type Engine = {
   ctx: AudioContext
   master: GainNode
+  meter: AnalyserNode
+  bus: GainNode
+  wet: GainNode
+  reverb: ConvolverNode
   noise: AudioBuffer
   hum: GainNode
   room: GainNode
   breath: GainNode
   wind: GainNode
+  windFilter: BiquadFilterNode
+  water: GainNode
+  drone: GainNode
   radioOut: GainNode
   radioPan: PannerNode
 }
 
 let engine: Engine | null = null
+
+export const audio = () => engine
 
 function brownishNoise(ctx: AudioContext) {
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
@@ -26,26 +35,36 @@ function brownishNoise(ctx: AudioContext) {
   return buffer
 }
 
+export function impulse(ctx: AudioContext, seconds: number) {
+  const length = Math.max(1, Math.floor(ctx.sampleRate * seconds))
+  const buffer = ctx.createBuffer(2, length, ctx.sampleRate)
+  for (let ch = 0; ch < 2; ch++) {
+    const data = buffer.getChannelData(ch)
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3
+  }
+  return buffer
+}
+
 function loopedNoise(
   ctx: AudioContext,
   noise: AudioBuffer,
   freq: number,
   type: BiquadFilterType,
-  volume: number,
   q = 1,
 ) {
   const src = ctx.createBufferSource()
   src.buffer = noise
   src.loop = true
+  src.playbackRate.value = 0.8 + Math.random() * 0.4
   const filter = ctx.createBiquadFilter()
   filter.type = type
   filter.frequency.value = freq
   filter.Q.value = q
   const gain = ctx.createGain()
-  gain.gain.value = volume
+  gain.gain.value = 0
   src.connect(filter).connect(gain)
   src.start()
-  return gain
+  return { gain, filter }
 }
 
 function fluorescentHum(ctx: AudioContext) {
@@ -72,40 +91,97 @@ function fluorescentHum(ctx: AudioContext) {
   return hum
 }
 
+function suspenseDrone(ctx: AudioContext) {
+  const drone = ctx.createGain()
+  drone.gain.value = 0
+  const lowpass = ctx.createBiquadFilter()
+  lowpass.type = 'lowpass'
+  lowpass.frequency.value = 420
+  for (const [f, type, v] of [
+    [55, 'sawtooth', 0.35],
+    [55.6, 'sawtooth', 0.35],
+    [82.4, 'triangle', 0.25],
+    [233.1, 'sine', 0.08],
+    [246.9, 'sine', 0.08],
+  ] as const) {
+    const osc = ctx.createOscillator()
+    osc.type = type
+    osc.frequency.value = f
+    const g = ctx.createGain()
+    g.gain.value = v
+    osc.connect(g).connect(lowpass)
+    osc.start()
+  }
+  lowpass.connect(drone)
+  return drone
+}
+
 export function startAudio() {
   if (engine) return
   const ctx = new AudioContext()
   const master = ctx.createGain()
   master.gain.value = 0.9
   master.connect(ctx.destination)
+  const meter = ctx.createAnalyser()
+  meter.fftSize = 2048
+  master.connect(meter)
+  const bus = ctx.createGain()
+  const reverb = ctx.createConvolver()
+  reverb.buffer = impulse(ctx, 1.6)
+  const wet = ctx.createGain()
+  wet.gain.value = 0.25
+  bus.connect(master)
+  bus.connect(reverb).connect(wet).connect(master)
   const noise = brownishNoise(ctx)
   const hum = fluorescentHum(ctx)
-  const room = loopedNoise(ctx, noise, 180, 'lowpass', 0)
-  const breath = loopedNoise(ctx, noise, 700, 'bandpass', 0, 0.8)
-  const wind = loopedNoise(ctx, noise, 380, 'lowpass', 0, 0.7)
-  for (const n of [hum, room, breath, wind]) n.connect(master)
+  const room = loopedNoise(ctx, noise, 180, 'lowpass')
+  const breath = loopedNoise(ctx, noise, 700, 'bandpass', 0.8)
+  const wind = loopedNoise(ctx, noise, 380, 'lowpass', 0.7)
+  const water = loopedNoise(ctx, noise, 650, 'bandpass', 1.4)
+  const drone = suspenseDrone(ctx)
+  for (const n of [hum, room.gain, wind.gain, water.gain, drone]) n.connect(bus)
+  breath.gain.connect(master)
   const radioOut = ctx.createGain()
   radioOut.gain.value = 0
-  const radioPan = spatial(ctx)
-  radioOut.connect(radioPan).connect(master)
-  loopedNoise(ctx, noise, 2500, 'bandpass', 0.18, 0.7).connect(radioOut)
-  engine = { ctx, master, noise, hum, room, breath, wind, radioOut, radioPan }
+  const radioPan = spatialNode(ctx)
+  radioOut.connect(radioPan).connect(bus)
+  const radioStatic = loopedNoise(ctx, noise, 2500, 'bandpass', 0.7)
+  radioStatic.gain.gain.value = 0.18
+  radioStatic.gain.connect(radioOut)
+  engine = {
+    ctx,
+    master,
+    meter,
+    bus,
+    wet,
+    reverb,
+    noise,
+    hum,
+    room: room.gain,
+    breath: breath.gain,
+    wind: wind.gain,
+    windFilter: wind.filter,
+    water: water.gain,
+    drone,
+    radioOut,
+    radioPan,
+  }
 }
 
-function spatial(ctx: AudioContext) {
+function spatialNode(ctx: AudioContext, rolloff = 1.3) {
   return new PannerNode(ctx, {
     panningModel: 'HRTF',
     distanceModel: 'inverse',
     refDistance: 1.5,
-    rolloffFactor: 1.3,
+    rolloffFactor: rolloff,
     maxDistance: 60,
   })
 }
 
-export function emitter() {
+export function emitter(rolloff = 1.3) {
   if (!engine) return null
-  const p = spatial(engine.ctx)
-  p.connect(engine.master)
+  const p = spatialNode(engine.ctx, rolloff)
+  p.connect(engine.bus)
   return p
 }
 
@@ -130,17 +206,24 @@ export function listenFrom(x: number, z: number, yaw: number) {
   l.upZ.value = 0
 }
 
-export type Channel = 'hum' | 'room' | 'breath' | 'wind' | 'radioOut'
+export type Channel = 'hum' | 'room' | 'breath' | 'wind' | 'water' | 'drone' | 'radioOut'
 
 export function level(channel: Channel, value: number, smoothing = 0.2) {
   if (!engine) return
   engine[channel].gain.setTargetAtTime(value, engine.ctx.currentTime, smoothing)
 }
 
-const out = (node?: AudioNode | null) => node ?? engine?.master ?? null
+export const output = (node?: AudioNode | null) => node ?? engine?.bus ?? null
 
-export function thump(freq: number, volume: number, duration = 0.14, at?: AudioNode | null) {
-  const dest = out(at)
+export function thump(
+  freq: number,
+  volume: number,
+  duration = 0.14,
+  at?: AudioNode | null,
+  type: BiquadFilterType = 'lowpass',
+  q = 1,
+) {
+  const dest = output(at)
   if (!engine || !dest) return
   const { ctx } = engine
   const t = ctx.currentTime
@@ -148,8 +231,9 @@ export function thump(freq: number, volume: number, duration = 0.14, at?: AudioN
   const filter = ctx.createBiquadFilter()
   const g = ctx.createGain()
   src.buffer = engine.noise
-  filter.type = 'lowpass'
+  filter.type = type
   filter.frequency.value = freq
+  filter.Q.value = q
   g.gain.setValueAtTime(volume, t)
   g.gain.exponentialRampToValueAtTime(0.001, t + duration)
   src.connect(filter).connect(g).connect(dest)
@@ -163,37 +247,38 @@ export function tone(
   volume: number,
   type: OscillatorType = 'sawtooth',
   at?: AudioNode | null,
+  delay = 0,
 ) {
-  const dest = out(at)
+  const dest = output(at)
   if (!engine || !dest) return
   const { ctx } = engine
-  const t = ctx.currentTime
+  const t = ctx.currentTime + delay
   const osc = ctx.createOscillator()
   const g = ctx.createGain()
   osc.type = type
   osc.frequency.setValueAtTime(from, t)
   osc.frequency.exponentialRampToValueAtTime(to, t + duration)
   g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(volume, t + 0.08)
+  g.gain.exponentialRampToValueAtTime(volume, t + Math.min(0.08, duration / 3))
   g.gain.exponentialRampToValueAtTime(0.001, t + duration)
   osc.connect(g).connect(dest)
   osc.start(t)
   osc.stop(t + duration + 0.05)
 }
 
-const MUSIC_BOX = [392, 349, 311, 294, 262, 233]
-let nextNote = 0
-
-export function playRadio(x: number, z: number, dt: number) {
-  if (!engine) return
-  placeAt(engine.radioPan, x, 0.3, z)
-  if ((nextNote -= dt) > 0) return
-  nextNote = 0.55 + Math.random() * 0.5
-  const f = MUSIC_BOX[Math.floor(Math.random() * MUSIC_BOX.length)]
-  tone(f, f * 0.995, 0.9, 0.22, 'triangle', engine.radioOut)
+export function later(seconds: number, play: () => void) {
+  setTimeout(play, seconds * 1000)
 }
 
-export function noClipSound() {
-  thump(6000, 0.7, 0.6)
-  tone(220, 55, 0.8, 0.25)
+export function loudness() {
+  if (!engine) return { rms: 0, peak: 0 }
+  const data = new Float32Array(engine.meter.fftSize)
+  engine.meter.getFloatTimeDomainData(data)
+  let sum = 0
+  let peak = 0
+  for (const v of data) {
+    sum += v * v
+    peak = Math.max(peak, Math.abs(v))
+  }
+  return { rms: Math.sqrt(sum / data.length), peak }
 }

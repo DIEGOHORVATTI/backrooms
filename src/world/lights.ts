@@ -4,7 +4,14 @@ import { IS_TOUCH, POOLED_LIGHTS, SHADOWS } from '../device'
 import { scene } from '../render/renderer'
 import type { Theme } from './themes'
 
-export type Fixture = { x: number; z: number; on: boolean; flicker: boolean }
+export type Fixture = {
+  x: number
+  z: number
+  on: boolean
+  flicker: boolean
+  burstUntil?: number
+  nextBurst?: number
+}
 
 const SPOT_POWER = 9
 const POINT_POWER = 7
@@ -50,6 +57,14 @@ export function lightTheme(theme: Theme) {
 
 let reassignIn = 0
 
+function startsBurst(f: Fixture, t: number) {
+  f.nextBurst ??= t + 1 + Math.random() * 6
+  if (t < f.nextBurst) return false
+  f.burstUntil = t + 0.3 + Math.random() * 0.9
+  f.nextBurst = t + 2 + Math.random() * 7
+  return true
+}
+
 function assignNearest(fixtures: Fixture[], x: number, z: number) {
   const near = fixtures
     .filter((f) => f.on)
@@ -77,12 +92,15 @@ export function updateLights(
     reassignIn = 0.25
     assignNearest(fixtures, x, z)
   }
+  let sparked: Fixture | null = null
   for (const { light, fixture } of pool) {
     if (!fixture) continue
-    const dim = fixture.flicker && (Math.sin(t * 31 + fixture.x) > 0.6 || Math.random() < 0.04)
+    if (fixture.flicker && startsBurst(fixture, t)) sparked = fixture
+    const failing = fixture.flicker && t < (fixture.burstUntil ?? 0)
+    const dim = failing && (Math.sin(t * 47 + fixture.x) > 0 || Math.random() < 0.3)
     const power = light instanceof THREE.SpotLight ? SPOT_POWER : POINT_POWER
-    light.intensity = power * (dim ? 0.15 : 1) * (nightShot ? 0.6 : 1)
+    light.intensity = power * (dim ? 0.1 : 1) * (nightShot ? 0.6 : 1)
   }
   ambient.intensity = nightShot ? 0.9 : ambientLevel
-  return pool[0].fixture
+  return { nearest: pool[0].fixture, sparked }
 }

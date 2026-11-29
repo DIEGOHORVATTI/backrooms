@@ -1,4 +1,6 @@
-import { level, noClipSound, thump, tone } from '../audio/audio'
+import { resumeAmbience, silence } from '../audio/ambience'
+import { level, thump, tone } from '../audio/audio'
+import { doorOpens, noClip, spot } from '../audio/sfx'
 import { hide } from '../entities/brain'
 import { activate, roster } from '../entities/roster'
 import type { Entity } from '../entities/types'
@@ -14,7 +16,6 @@ import { LEVELS, isLastLevel } from './levels'
 import { session } from './session'
 
 const LEVEL_CARD_MS = 1400
-const DOOR_DELAY_MS = 350
 const CAUGHT_MS = 1000
 const REWIND_MS = 2200
 
@@ -32,8 +33,7 @@ function begin() {
   showTouchControls(true)
   syncCameraUi(true)
   lockPointer()
-  level('hum', 0.035)
-  level('room', 0.25)
+  resumeAmbience()
   level('radioOut', session.stage?.radio ? 1 : 0)
 }
 
@@ -47,7 +47,7 @@ export function goLevel(n: number) {
   session.level = n
   session.status = 'loading'
   post.uniforms.shock.value = 1
-  noClipSound()
+  noClip()
   byId('lvlName').querySelector('h2')?.replaceChildren(LEVELS[n].name)
   showScreen('lvlName')
   setTimeout(() => {
@@ -68,12 +68,8 @@ export function useDoor(action: DoorAction) {
   if (session.doorBusy) return
   session.doorBusy = true
   if (action === 'solo') {
-    post.uniforms.shock.value = 1
-    noClipSound()
-    setTimeout(() => {
-      goLevel(0)
-      session.doorBusy = false
-    }, DOOR_DELAY_MS)
+    goLevel(0)
+    session.doorBusy = false
     return
   }
   byId('inviteLink').textContent = inviteLink()
@@ -137,12 +133,11 @@ export function caught(e: Entity) {
 }
 
 export function reachedExit() {
+  doorOpens(spot(player.x, player.z))
   if (!isLastLevel(session.level)) return goLevel(session.level + 1)
   session.status = 'end'
   for (const e of roster) hide(e, Infinity)
-  level('hum', 0, 0.3)
-  level('radioOut', 0, 0.3)
-  level('room', 0, 0.5)
+  silence()
   document.exitPointerLock?.()
   hideAllControls()
   showScreen('end')

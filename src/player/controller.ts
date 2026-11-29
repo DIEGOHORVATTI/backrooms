@@ -1,4 +1,6 @@
-import { level, listenFrom, thump } from '../audio/audio'
+import { floorSurface } from '../audio/ambience'
+import { level, listenFrom } from '../audio/audio'
+import { footstep } from '../audio/sfx'
 import { EYE_HEIGHT, HEAR_RUN, HEAR_WALK, RUN_SPEED, STAMINA, WALK_SPEED } from '../config'
 import { camera } from '../render/renderer'
 import { clamp, damp } from '../util/math'
@@ -41,7 +43,7 @@ function footsteps(dt: number, speed: number, running: boolean) {
   player.stride += dt * speed * STRIDE_PER_METRE
   player.noise = speed > 3 ? HEAR_RUN : speed > 0.3 ? (player.crouch > 0.5 ? 1.5 : HEAR_WALK) : 0
   const footDown = Math.floor(before / Math.PI) !== Math.floor(player.stride / Math.PI)
-  if (speed > 0.3 && footDown) thump(running ? 520 : 380, running ? 0.5 : 0.28, 0.16)
+  if (speed > 0.3 && footDown) footstep(floorSurface(), running)
 }
 
 function placeCamera(dt: number, speed: number, running: boolean, t: number) {

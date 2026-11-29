@@ -1,3 +1,5 @@
+import type { SoundProfile } from '../audio/ambience'
+import type { PropSet } from './props/sets'
 import {
   type SurfaceSet,
   carpetedSurfaces,
@@ -7,8 +9,6 @@ import {
   tiledSurfaces,
   yellowSurfaces,
 } from '../render/materials'
-
-export type PropSet = 'office' | 'home' | 'mix' | 'storage'
 
 export type Theme = {
   fog: number
@@ -21,6 +21,7 @@ export type Theme = {
   props: PropSet | null
   water: boolean
   outdoor: boolean
+  sound: SoundProfile
   surfaces: () => SurfaceSet
 }
 
@@ -33,9 +34,20 @@ export const THEMES = {
     ground: 0x5a4c22,
     ambient: 0.22,
     lampsOn: 0.88,
-    props: 'mix',
+    props: 'lobby',
     water: false,
     outdoor: false,
+    sound: {
+      floor: 'carpet',
+      hum: 0.035,
+      room: 0.25,
+      wind: 0.03,
+      water: 0,
+      echo: 1.4,
+      wet: 0.22,
+      drips: false,
+      omens: ['knocks', 'steps', 'door', 'whisper', 'creak'],
+    },
     surfaces: yellowSurfaces,
   },
   concrete: {
@@ -49,6 +61,17 @@ export const THEMES = {
     props: 'storage',
     water: false,
     outdoor: false,
+    sound: {
+      floor: 'concrete',
+      hum: 0.02,
+      room: 0.3,
+      wind: 0.09,
+      water: 0,
+      echo: 2.6,
+      wet: 0.38,
+      drips: true,
+      omens: ['clank', 'steps', 'door', 'knocks'],
+    },
     surfaces: concreteSurfaces,
   },
   office: {
@@ -59,9 +82,20 @@ export const THEMES = {
     ground: 0x3a3f46,
     ambient: 0.3,
     lampsOn: 0.7,
-    props: 'office',
+    props: 'abandoned',
     water: false,
     outdoor: false,
+    sound: {
+      floor: 'carpet',
+      hum: 0.03,
+      room: 0.2,
+      wind: 0.02,
+      water: 0,
+      echo: 1.2,
+      wet: 0.18,
+      drips: false,
+      omens: ['steps', 'door', 'knocks', 'whisper'],
+    },
     surfaces: officeSurfaces,
   },
   meadow: {
@@ -72,9 +106,20 @@ export const THEMES = {
     ground: 0x56703a,
     ambient: 1.1,
     lampsOn: 0,
-    props: null,
+    props: 'meadow',
     water: false,
     outdoor: true,
+    sound: {
+      floor: 'grass',
+      hum: 0,
+      room: 0.05,
+      wind: 0.3,
+      water: 0,
+      echo: 0.3,
+      wet: 0.05,
+      drips: false,
+      omens: ['whisper', 'steps', 'creak'],
+    },
     surfaces: meadowSurfaces,
   },
   pool: {
@@ -88,6 +133,17 @@ export const THEMES = {
     props: null,
     water: true,
     outdoor: false,
+    sound: {
+      floor: 'water',
+      hum: 0.015,
+      room: 0.15,
+      wind: 0.02,
+      water: 0.22,
+      echo: 3.5,
+      wet: 0.5,
+      drips: true,
+      omens: ['steps', 'whisper', 'clank'],
+    },
     surfaces: tiledSurfaces,
   },
   red: {
@@ -98,9 +154,20 @@ export const THEMES = {
     ground: 0x100202,
     ambient: 0.12,
     lampsOn: 0.35,
-    props: 'office',
+    props: null,
     water: false,
     outdoor: false,
+    sound: {
+      floor: 'carpet',
+      hum: 0.05,
+      room: 0.3,
+      wind: 0.04,
+      water: 0,
+      echo: 1.8,
+      wet: 0.3,
+      drips: false,
+      omens: ['knocks', 'whisper', 'door', 'creak'],
+    },
     surfaces: () =>
       carpetedSurfaces({
         wallpaper: { base: '#7a1c14', stripe: 'rgba(40,0,0,.3)', motif: 'rgba(30,0,0,.35)' },
@@ -116,9 +183,20 @@ export const THEMES = {
     ground: 0x3a2010,
     ambient: 0.15,
     lampsOn: 0.75,
-    props: 'home',
+    props: 'hotel',
     water: false,
     outdoor: false,
+    sound: {
+      floor: 'carpet',
+      hum: 0.025,
+      room: 0.2,
+      wind: 0.03,
+      water: 0,
+      echo: 1.3,
+      wet: 0.2,
+      drips: false,
+      omens: ['door', 'knocks', 'steps', 'creak', 'whisper'],
+    },
     surfaces: () =>
       carpetedSurfaces({
         wallpaper: {

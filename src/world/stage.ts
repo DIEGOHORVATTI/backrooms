@@ -1,3 +1,4 @@
+import { setAmbience } from '../audio/ambience'
 import * as THREE from 'three'
 import { CELL, GRID, MAP_SIZE } from '../config'
 import { scene } from '../render/renderer'
@@ -6,14 +7,14 @@ import { door, radio } from './door'
 import type { Fixture } from './lights'
 import { lightTheme } from './lights'
 import { type Plan, canMove, farthestCell, office, rng, wallsAround } from './office'
-import { scatter } from './props'
+import { addTown, scatter } from './props/scatter'
 import { addFixtures, addFloorAndCeiling, addHills, addPillars, addWalls } from './shell'
 import { THEMES, type ThemeName, surfacesOf } from './themes'
 import { pillarBox, planSegments, segmentBox } from './walls'
 
 export type Point = { x: number; z: number }
 export type DoorAction = 'solo' | 'invite'
-export type LobbyDoor = Point & { action: DoorAction; ready: () => boolean }
+export type LobbyDoor = Point & { action: DoorAction }
 
 export type Stage = {
   kind: 'lobby' | 'level'
@@ -26,7 +27,6 @@ export type Stage = {
   radio: Point | null
   doors: LobbyDoor[]
   start: Point & { yaw: number }
-  tick: (dt: number) => void
 }
 
 let current: Stage | null = null
@@ -49,6 +49,7 @@ export function applyAtmosphere(name: ThemeName) {
   scene.background = new THREE.Color(theme.fog)
   scene.fog = new THREE.FogExp2(theme.fog, theme.fogDensity)
   lightTheme(theme)
+  setAmbience(theme.sound)
   return theme
 }
 
@@ -79,7 +80,10 @@ export function buildLevel(themeName: ThemeName) {
   addWalls(group, surfaces, segs)
   addPillars(group, surfaces, pillars)
   addFloorAndCeiling(group, surfaces, MAP_SIZE, MAP_SIZE, theme)
-  if (theme.outdoor) addHills(group, MAP_SIZE, random)
+  if (theme.outdoor) {
+    addHills(group, MAP_SIZE, random)
+    addTown(group, MAP_SIZE, random)
+  }
   const fixtures = theme.outdoor ? [] : ceilingFixtures(GRID, GRID, random, theme.lampsOn)
   addFixtures(group, fixtures, theme.light)
   const collision = new Collision([
@@ -120,6 +124,5 @@ export function buildLevel(themeName: ThemeName) {
     radio: radioSpot,
     doors: [],
     start: { x: CELL / 2, z: CELL / 2, yaw },
-    tick: () => {},
   })
 }

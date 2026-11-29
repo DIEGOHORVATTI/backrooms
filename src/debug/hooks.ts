@@ -1,10 +1,16 @@
+import { OMENS, type Omen } from '../audio/ambience'
+import { loudness } from '../audio/audio'
+import { drip, heartbeat, spot, zap } from '../audio/sfx'
+import { VOICES } from '../audio/voices'
 import { chase, hide } from '../entities/brain'
 import { roster } from '../entities/roster'
 import { peekSpot } from '../entities/spots'
-import { LEVELS } from '../game/levels'
+import { type EntityKind, LEVELS } from '../game/levels'
 import { session } from '../game/session'
 import { goLevel, useDoor } from '../game/flow'
+import { forcedMove } from '../player/input'
 import { player } from '../player/state'
+import { orbit } from './orbit'
 import { renderScale } from '../render/renderer'
 import type { DoorAction } from '../world/stage'
 
@@ -48,6 +54,25 @@ export function exposeTestHooks() {
       hideAll: () => roster.forEach((e) => hide(e, 999)),
       door: (action: DoorAction) => useDoor(action),
       jump: (n: number) => goLevel(n),
+      loudness,
+      sounds: () => [
+        ...Object.keys(OMENS),
+        ...Object.keys(VOICES).flatMap((k) => [`${k}.near`, `${k}.chase`]),
+        'zap',
+        'drip',
+        'heartbeat',
+      ],
+      sound: (name: string) => {
+        const at = spot(player.x - Math.sin(player.yaw) * 4, player.z - Math.cos(player.yaw) * 4)
+        const [kind, cue] = name.split('.') as [EntityKind, 'near' | 'chase']
+        if (cue) return VOICES[kind][cue](at)
+        if (name === 'zap') return zap(at)
+        if (name === 'drip') return drip(at)
+        if (name === 'heartbeat') return heartbeat(0.7)
+        OMENS[name as Omen](player.x + 4, player.z)
+      },
+      orbit: (view: Partial<typeof orbit>) => Object.assign(orbit, view),
+      move: (forward: number, strafe: number) => Object.assign(forcedMove, { forward, strafe }),
       showcase: (x: number, z: number) => {
         const e = hunter()
         session.hunter = null
