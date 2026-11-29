@@ -32,6 +32,7 @@ jobs:
       - name: Build
         run: |
           npx -y @bubblewrap/cli@1.28.0 update --skipVersionUpgrade
+          sed -i -E 's/minSdkVersion [0-9]+/minSdkVersion 24/' app/build.gradle
           npx -y @bubblewrap/cli@1.28.0 build
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

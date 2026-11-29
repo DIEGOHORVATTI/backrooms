@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.horvatti.backrooms",
+      "sha256_cert_fingerprints": [
+        "F3:E4:83:21:57:AA:B3:89:40:A3:35:89:66:35:F6:5B:9C:DB:9E:75:E5:B0:33:07:6D:2D:DA:62:BC:9C:C1:71"
+      ]
+    }
+  }
+]
