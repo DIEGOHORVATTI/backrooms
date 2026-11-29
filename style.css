@@ -299,10 +299,6 @@ canvas {
   width: 36px;
   height: 36px;
 }
-#bCrouch {
-  right: calc(env(safe-area-inset-right) + 134px);
-  bottom: calc(env(safe-area-inset-bottom) + 26px);
-}
 #bCam {
   right: calc(env(safe-area-inset-right) + 34px);
   bottom: calc(env(safe-area-inset-bottom) + 134px);
@@ -310,10 +306,6 @@ canvas {
 #bNv {
   right: calc(env(safe-area-inset-right) + 112px);
   bottom: calc(env(safe-area-inset-bottom) + 108px);
-}
-#bZoom {
-  right: calc(env(safe-area-inset-right) + 196px);
-  bottom: calc(env(safe-area-inset-bottom) + 116px);
 }
 .btn {
   display: inline-flex;

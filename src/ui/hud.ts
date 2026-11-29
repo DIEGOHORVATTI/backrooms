@@ -1,5 +1,6 @@
 import { STAMINA } from '../config'
 import { IS_TOUCH } from '../device'
+import { stopRunning } from '../player/input'
 import { player } from '../player/state'
 import { nightLamp, post } from '../render/renderer'
 import { TOUCH_BUTTONS, byId } from './dom'
@@ -40,7 +41,6 @@ export function syncCameraUi(playing: boolean) {
   document.body.classList.toggle('viewfinder', viewing)
   byId('cam').classList.toggle('on', viewing)
   byId('nvTag').style.display = player.nightShot ? 'block' : 'none'
-  byId('bZoom').classList.toggle('on', IS_TOUCH && viewing)
   byId('bNv').classList.toggle('on', IS_TOUCH && viewing)
   byId('bNv').classList.toggle('active', player.nightShot)
   byId('bCam').classList.toggle('active', player.wantsCamera)
@@ -49,8 +49,8 @@ export function syncCameraUi(playing: boolean) {
 }
 
 export function showTouchControls(on: boolean) {
-  for (const b of ['bRun', 'bCam', 'bCrouch']) byId(b).classList.toggle('on', on && IS_TOUCH)
-  byId('bCrouch').classList.remove('active')
+  for (const b of ['bRun', 'bCam']) byId(b).classList.toggle('on', on && IS_TOUCH)
+  stopRunning()
 }
 
 export function hideAllControls() {

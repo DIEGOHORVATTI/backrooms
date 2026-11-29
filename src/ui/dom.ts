@@ -10,4 +10,4 @@ export function showScreen(id: Screen | null) {
   for (const el of document.querySelectorAll('.screen')) el.classList.toggle('on', el.id === id)
 }
 
-export const TOUCH_BUTTONS = ['bRun', 'bNv', 'bCam', 'bZoom', 'bCrouch'] as const
+export const TOUCH_BUTTONS = ['bRun', 'bNv', 'bCam'] as const

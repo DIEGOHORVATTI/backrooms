@@ -109,21 +109,16 @@ export function bindInput(isPlaying: () => boolean, actions: Actions) {
   for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const)
     window.addEventListener(ev, onTouch, { passive: false })
   bindButton('bRun', () => {
-    runButton = true
-    byId('bRun').classList.add('active')
+    runButton = !runButton
+    byId('bRun').classList.toggle('active', runButton)
   })
-  for (const ev of ['touchend', 'touchcancel'] as const)
-    byId('bRun').addEventListener(ev, () => {
-      runButton = false
-      byId('bRun').classList.remove('active')
-    })
   bindButton('bNv', actions.toggleNightShot)
   bindButton('bCam', actions.toggleCamera)
-  bindButton('bZoom', actions.toggleZoom)
-  bindButton('bCrouch', () => {
-    player.crouchToggle = !player.crouchToggle
-    byId('bCrouch').classList.toggle('active', player.crouchToggle)
-  })
+}
+
+export function stopRunning() {
+  runButton = false
+  byId('bRun').classList.remove('active')
 }
 
 export function readMove() {
@@ -138,6 +133,7 @@ export function readMove() {
     forward /= mag
     strafe /= mag
   }
+  if (runButton && mag <= 0.2) stopRunning()
   return {
     forward,
     strafe,
