@@ -36,7 +36,11 @@ link `?room=`; o servidor público do PeerJS só apresenta os dois navegadores.
   os mobs miram no jogador mais perto (`entities/target.ts`).
 - `src/debug/hooks.ts`: `window.backrooms`, usado só pelo `e2e/playtest.ts`.
 - PWA: `manifest.webmanifest`, `sw.js` (cache das `assets/`, só em https) e `icons/`, gerados por
-  `bun tools/icons.ts`. É a base para a Play Store (TWA apontando para o domínio publicado).
+  `bun tools/icons.ts`. É a base para a Play Store.
+- Android (TWA): `twa/twa-manifest.json` e o workflow manual `.github/workflows/android.yml`
+  (Bubblewrap na nuvem; nunca buildar Android local). A chave de upload fica fora do repo e vai
+  para os secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_PASSWORD`.
+  A cada versão, subir `appVersionCode` e `appVersion`. Política de privacidade em `privacy.html`.
 - `assets/`: modelos CC-BY do Sketchfab (autores em `CREDITS.txt`) e texturas CC0.
 
 ## Regras

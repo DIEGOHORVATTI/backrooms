@@ -7,5 +7,7 @@
 !vercel.json
 !manifest.webmanifest
 !sw.js
+!privacy.html
+!.well-known
 !icons
 dist/*.map
