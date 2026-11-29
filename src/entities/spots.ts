@@ -1,5 +1,5 @@
 import { CELL, GRID } from '../config'
-import { player, playerForward } from '../player/state'
+import { target, targetForward } from './target'
 import { pick } from '../util/math'
 import { cellCenter, cellOf } from '../world/collision'
 import { DIRS, bfs, canMove } from '../world/office'
@@ -15,8 +15,8 @@ const HEAD_MARGIN = 0.4
 const MAX_HIDE_STEPS = 8
 
 const outOfView = (x: number, z: number, d: number) => {
-  const f = playerForward()
-  return ((x - player.x) * f.x + (z - player.z) * f.z) / d < OUT_OF_VIEW
+  const f = targetForward()
+  return ((x - target.x) * f.x + (z - target.z) * f.z) / d < OUT_OF_VIEW
 }
 
 export type Peek = { x: number; z: number; headX: number; headZ: number }
@@ -30,20 +30,20 @@ export function peekSpot(stage: Stage): Peek | null {
         for (const oz of PEEK_SAMPLES) {
           const hx = cellCenter(cx) + ox
           const hz = cellCenter(cz) + oz
-          const d = Math.hypot(hx - player.x, hz - player.z)
+          const d = Math.hypot(hx - target.x, hz - target.z)
           if (d < NEAREST_APPEARANCE || d > FARTHEST_APPEARANCE || !outOfView(hx, hz, d)) continue
-          if (!collision.sees(hx, hz, player.x, player.z)) continue
-          const nx = -(hz - player.z) / d
-          const nz = (hx - player.x) / d
+          if (!collision.sees(hx, hz, target.x, target.z)) continue
+          const nx = -(hz - target.z) / d
+          const nz = (hx - target.x) / d
           for (const s of [1, -1]) {
             const bx = hx + nx * s * BODY_OFFSET
             const bz = hz + nz * s * BODY_OFFSET
-            const bodyHidden = !collision.sees(bx, bz, player.x, player.z)
+            const bodyHidden = !collision.sees(bx, bz, target.x, target.z)
             const headClear = collision.sees(
               hx - nx * s * HEAD_MARGIN,
               hz - nz * s * HEAD_MARGIN,
-              player.x,
-              player.z,
+              target.x,
+              target.z,
             )
             if (bodyHidden && headClear && !collision.blocked(bx, bz, 0.25))
               found.push({ x: bx, z: bz, headX: hx, headZ: hz })
@@ -58,22 +58,22 @@ export function openVantage(stage: Stage, others: readonly Entity[]) {
     for (let cx = 0; cx < GRID; cx++) {
       const x = cellCenter(cx)
       const z = cellCenter(cz)
-      const d = Math.hypot(x - player.x, z - player.z)
+      const d = Math.hypot(x - target.x, z - target.z)
       if (d < 8 || d > 20 || !outOfView(x, z, d)) continue
       if (others.some((o) => o.state !== 'hidden' && Math.hypot(o.x - x, o.z - z) < 6)) continue
-      if (stage.collision.sees(x, z, player.x, player.z)) found.push([x, z])
+      if (stage.collision.sees(x, z, target.x, target.z)) found.push([x, z])
     }
   return found.length ? pick(found) : null
 }
 
 export function behindPlayer(stage: Stage): [number, number] | null {
-  const f = playerForward()
+  const f = targetForward()
   for (let tries = 0; tries < 6; tries++) {
     const d = 3.6 + Math.random() * 1.6
     const a = (Math.random() - 0.5) * 0.9
-    const x = player.x - (f.x * Math.cos(a) - f.z * Math.sin(a)) * d
-    const z = player.z - (f.z * Math.cos(a) + f.x * Math.sin(a)) * d
-    if (!stage.collision.blocked(x, z, 0.35) && stage.collision.sees(x, z, player.x, player.z))
+    const x = target.x - (f.x * Math.cos(a) - f.z * Math.sin(a)) * d
+    const z = target.z - (f.z * Math.cos(a) + f.x * Math.sin(a)) * d
+    if (!stage.collision.blocked(x, z, 0.35) && stage.collision.sees(x, z, target.x, target.z))
       return [x, z]
   }
   return null
@@ -89,7 +89,7 @@ export function hidingSpot(stage: Stage, from: Entity): [number, number] | null 
       if (steps < 1 || steps > MAX_HIDE_STEPS || (best && steps >= best[2])) continue
       const x = cellCenter(cx)
       const z = cellCenter(cz)
-      if (!stage.collision.sees(x, z, player.x, player.z)) best = [x, z, steps]
+      if (!stage.collision.sees(x, z, target.x, target.z)) best = [x, z, steps]
     }
   return best && [best[0], best[1]]
 }

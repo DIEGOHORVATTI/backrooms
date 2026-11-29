@@ -15,6 +15,15 @@ import { type DoorAction, type Stage, buildLevel } from '../world/stage'
 import { LEVELS, isLastLevel } from './levels'
 import { session } from './session'
 
+export const flowHooks = {
+  level: (_n: number, _seed: number) => {},
+  lobby: () => {},
+  end: () => {},
+  door: () => false,
+  exit: () => false,
+  invite: () => `${location.origin}${location.pathname}`,
+}
+
 const LEVEL_CARD_MS = 1400
 const CAUGHT_MS = 1000
 const REWIND_MS = 2200
@@ -41,9 +50,12 @@ export function enterLobby() {
   session.doorBusy = false
   session.level = 0
   start(buildLobby())
+  flowHooks.lobby()
 }
 
-export function goLevel(n: number) {
+export function goLevel(n: number, seed = (Math.random() * 1e9) | 0) {
+  flowHooks.level(n, seed)
+  session.seed = seed
   session.level = n
   session.status = 'loading'
   post.uniforms.shock.value = 1
@@ -51,7 +63,7 @@ export function goLevel(n: number) {
   byId('lvlName').querySelector('h2')?.replaceChildren(LEVELS[n].name)
   showScreen('lvlName')
   setTimeout(() => {
-    start(buildLevel(LEVELS[n].theme))
+    start(buildLevel(LEVELS[n].theme, seed))
     session.portalShock = 0.6
   }, LEVEL_CARD_MS)
 }
@@ -59,20 +71,15 @@ export function goLevel(n: number) {
 const shareLabel = (text: string) =>
   byId('inviteShare').querySelector('.text')?.replaceChildren(text)
 
-function inviteLink() {
-  const room = Math.random().toString(36).slice(2, 8)
-  return `${location.origin}${location.pathname}?room=${room}`
-}
-
 export function useDoor(action: DoorAction) {
   if (session.doorBusy) return
   session.doorBusy = true
   if (action === 'solo') {
-    goLevel(0)
+    if (!flowHooks.door()) goLevel(0)
     session.doorBusy = false
     return
   }
-  byId('inviteLink').textContent = inviteLink()
+  byId('inviteLink').textContent = flowHooks.invite()
   session.status = 'invite'
   document.exitPointerLock?.()
   showScreen('invite')
@@ -133,12 +140,18 @@ export function caught(e: Entity) {
 }
 
 export function reachedExit() {
+  if (flowHooks.exit()) return
   doorOpens(spot(player.x, player.z))
   if (!isLastLevel(session.level)) return goLevel(session.level + 1)
+  finish()
+}
+
+export function finish() {
   session.status = 'end'
   for (const e of roster) hide(e, Infinity)
   silence()
   document.exitPointerLock?.()
   hideAllControls()
   showScreen('end')
+  flowHooks.end()
 }

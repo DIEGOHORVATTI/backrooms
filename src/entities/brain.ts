@@ -2,7 +2,7 @@ import { emitter, later, placeAt, thump } from '../audio/audio'
 import { sting } from '../audio/sfx'
 import { VOICES } from '../audio/voices'
 import { CROUCH_SIGHT_RANGE, HEAR_RUN, SIGHT_RANGE } from '../config'
-import { player, playerForward } from '../player/state'
+import { target, targetForward } from './target'
 import { between, clamp, damp, wrapAngle } from '../util/math'
 import type { Stage } from '../world/stage'
 import { behindPlayer, hidingSpot, openVantage, peekSpot, route } from './spots'
@@ -20,6 +20,15 @@ const VIEW_CONE = Math.cos(0.65)
 
 export type Senses = { dist: number; dx: number; dz: number; sight: boolean; seen: boolean }
 
+export type Cue = 'near' | 'chase'
+
+export const brainEvents = { voice: (_e: Entity, _cue: Cue) => {} }
+
+function speak(e: Entity, cue: Cue) {
+  VOICES[e.kind][cue](e.sound)
+  brainEvents.voice(e, cue)
+}
+
 export function hide(e: Entity, timer = between(e.cfg.rest[0], e.cfg.rest[1])) {
   Object.assign(e, { state: 'hidden', timer, path: [], seenFor: 0, peek: null, lurking: false })
   e.obj.visible = false
@@ -33,8 +42,8 @@ function leave(e: Entity, stage: Stage) {
 }
 
 export function chase(e: Entity) {
-  Object.assign(e, { state: 'chase', lostFor: 0, repathIn: 0, lastSeen: [player.x, player.z] })
-  VOICES[e.kind].chase(e.sound)
+  Object.assign(e, { state: 'chase', lostFor: 0, repathIn: 0, lastSeen: [target.x, target.z] })
+  speak(e, 'chase')
 }
 
 function decide(e: Entity, stage: Stage, close: boolean) {
@@ -56,7 +65,7 @@ function lurkBehind(e: Entity, stage: Stage) {
     peek: null,
     lurking: true,
   })
-  e.obj.rotation.y = Math.atan2(player.x - e.x, player.z - e.z)
+  e.obj.rotation.y = Math.atan2(target.x - e.x, target.z - e.z)
   e.obj.visible = true
   e.anim.play('idle')
   placeAt(e.sound, e.x, 1.5, e.z)
@@ -81,23 +90,23 @@ function appear(e: Entity, stage: Stage, others: readonly Entity[]) {
     lurking: false,
     peek: peek && { x: peek.headX - peek.x, z: peek.headZ - peek.z },
   })
-  e.obj.rotation.y = Math.atan2(player.x - e.x, player.z - e.z)
+  e.obj.rotation.y = Math.atan2(target.x - e.x, target.z - e.z)
   e.obj.visible = true
   e.anim.play('idle')
   placeAt(e.sound, e.x, 1.5, e.z)
-  later(between(0.5, 2.5), () => VOICES[e.kind].near(e.sound))
+  later(between(0.5, 2.5), () => speak(e, 'near'))
   return true
 }
 
 function sense(e: Entity, stage: Stage): Senses {
-  const dx = player.x - e.x
-  const dz = player.z - e.z
+  const dx = target.x - e.x
+  const dz = target.z - e.z
   const dist = Math.hypot(dx, dz)
-  const range = player.crouch > 0.5 ? CROUCH_SIGHT_RANGE : SIGHT_RANGE
+  const range = target.crouch > 0.5 ? CROUCH_SIGHT_RANGE : SIGHT_RANGE
   const headX = e.x + (e.peek?.x ?? 0)
   const headZ = e.z + (e.peek?.z ?? 0)
-  const sight = dist < range && stage.collision.sees(headX, headZ, player.x, player.z)
-  const f = playerForward()
+  const sight = dist < range && stage.collision.sees(headX, headZ, target.x, target.z)
+  const f = targetForward()
   const seen = sight && (-dx * f.x - dz * f.z) / Math.max(dist, 1e-3) > VIEW_CONE
   return { dist, dx, dz, sight, seen }
 }
@@ -116,10 +125,10 @@ function stalk(e: Entity, stage: Stage, s: Senses, dt: number) {
     if (s.dist < TOO_CLOSE) decide(e, stage, true)
   } else if (s.dist > 3.5) {
     if (!e.path.length || (e.repathIn -= dt) <= 0) {
-      e.path = route(stage, e, player.x, player.z)
+      e.path = route(stage, e, target.x, target.z)
       e.repathIn = 1
     }
-    if (player.noise >= HEAR_RUN && s.dist < 12 && Math.random() < dt * 0.6) chase(e)
+    if (target.noise >= HEAR_RUN && s.dist < 12 && Math.random() < dt * 0.6) chase(e)
   } else decide(e, stage, true)
   if (e.state === 'stalk' && e.timer <= 0) leave(e, stage)
   return e.state === 'stalk' && !s.seen && !e.peek && !e.lurking && s.dist > 3.5 ? e.cfg.creep : 0
@@ -129,7 +138,7 @@ function pursue(e: Entity, stage: Stage, s: Senses, dt: number, onCatch: (e: Ent
   e.peek = null
   if (s.sight) {
     e.lostFor = 0
-    e.lastSeen = [player.x, player.z]
+    e.lastSeen = [target.x, target.z]
   } else if ((e.lostFor += dt) > LOSE_TRACK_AFTER) {
     leave(e, stage)
     return null
@@ -137,7 +146,7 @@ function pursue(e: Entity, stage: Stage, s: Senses, dt: number, onCatch: (e: Ent
   if ((e.repathIn -= dt) <= 0) {
     e.path =
       s.dist < 3.84 && s.sight
-        ? [[player.x, player.z]]
+        ? [[target.x, target.z]]
         : route(stage, e, e.lastSeen[0], e.lastSeen[1])
     e.repathIn = 0.3
   }
@@ -171,12 +180,12 @@ function walk(e: Entity, s: Senses, speed: number, dt: number) {
 }
 
 function lean(e: Entity, dt: number) {
-  let target = 0
+  let tilt = 0
   if (e.peek && e.state === 'stalk') {
     const yaw = e.obj.rotation.y
-    target = -PEEK_LEAN * Math.sign(e.peek.x * Math.cos(yaw) - e.peek.z * Math.sin(yaw))
+    tilt = -PEEK_LEAN * Math.sign(e.peek.x * Math.cos(yaw) - e.peek.z * Math.sin(yaw))
   }
-  e.obj.rotation.z += (target - e.obj.rotation.z) * damp(3, dt)
+  e.obj.rotation.z += (tilt - e.obj.rotation.z) * damp(3, dt)
 }
 
 function animate(e: Entity, s: Senses, speed: number, dt: number) {

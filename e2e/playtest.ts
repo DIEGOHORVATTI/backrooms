@@ -123,8 +123,8 @@ async function playtest(page: Page, errors: string[]) {
   }
   const peek = await page.evaluate(() => {
     const G = window.backrooms
-    for (let i = 0; i < 12; i++) {
-      G.teleport(1.6 + 3.2 * (2 + ((i * 5) % 11)), 1.6 + 3.2 * (2 + ((i * 7) % 11)))
+    for (let i = 0; i < 40; i++) {
+      G.teleport(1.6 + 3.2 * (1 + ((i * 5) % 14)), 1.6 + 3.2 * (1 + ((i * 7) % 13)))
       const p = G.peekTest()
       if (p) {
         G.face(p[2], p[3])
@@ -133,7 +133,7 @@ async function playtest(page: Page, errors: string[]) {
     }
     return null
   })
-  assert.ok(peek, 'the clark finds a corner to peek from')
+  assert.ok(peek, 'the entity finds a corner to peek from')
   await wait(1500)
   await shot('peek')
 

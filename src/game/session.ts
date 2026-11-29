@@ -6,6 +6,7 @@ export type Status = 'title' | 'play' | 'invite' | 'loading' | 'caught' | 'end'
 export const session = {
   status: 'title' as Status,
   level: 0,
+  seed: 0,
   stage: null as Stage | null,
   hunter: null as Entity | null,
   portalShock: 0,

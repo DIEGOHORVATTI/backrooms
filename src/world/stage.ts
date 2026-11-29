@@ -75,8 +75,8 @@ export function ceilingFixtures(w: number, d: number, random: () => number, lamp
   return fixtures
 }
 
-export function buildLevel(themeName: ThemeName) {
-  const random = rng((Math.random() * 1e9) | 0)
+export function buildLevel(themeName: ThemeName, seed: number) {
+  const random = rng(seed)
   const theme = applyAtmosphere(themeName)
   const surfaces = surfacesOf(themeName)
   const plan = office(GRID, GRID, random)

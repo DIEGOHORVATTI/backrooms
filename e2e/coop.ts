@@ -1,0 +1,109 @@
+import { strict as assert } from 'node:assert'
+import { spawn } from 'node:child_process'
+import { type Browser, type Page, launch } from 'puppeteer-core'
+
+const PORT = 8771
+const root = new URL('..', import.meta.url).pathname
+const chrome = process.env.CHROME ?? `${process.env.HOME}/.local/bin/google-chrome`
+const args = [
+  '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader',
+  '--autoplay-policy=no-user-gesture-required',
+]
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+type State = {
+  mode: string
+  lvl: number
+  state: string
+  exit: { x: number; z: number }
+  px: number
+  pz: number
+}
+type Ent = { name: string; state: string; visible: boolean }
+
+const run = (p: Page, code: string) => p.evaluate(code)
+const state = (p: Page) =>
+  p.evaluate('window.backrooms.getState()') as Promise<State & { ents: Ent[] }>
+const until = (p: Page, code: string, timeout = 60000) => p.waitForFunction(code, { timeout })
+
+async function coop(host: Page, guest: Page) {
+  await host.goto(`http://127.0.0.1:${PORT}/`)
+  await host.click('#title')
+  await until(host, `window.backrooms.getState().state === 'play'`, 120000)
+  await run(host, `window.backrooms.door('invite')`)
+  await until(host, `window.backrooms.coop().status === 'waiting'`, 20000)
+  const link = (await host.$eval('#inviteLink', (e) => e.textContent)) ?? ''
+  assert.match(link, /\?room=[a-z0-9]{4,}/, 'invite link has a room')
+
+  await guest.goto(link)
+  await guest.click('#title')
+  await until(guest, `window.backrooms.coop().status === 'connected'`)
+  await until(host, `window.backrooms.coop().status === 'connected'`, 30000)
+
+  await run(guest, `window.backrooms.door('solo')`)
+  await until(
+    host,
+    `window.backrooms.getState().mode === 'level' && window.backrooms.getState().state === 'play'`,
+  )
+  await until(
+    guest,
+    `window.backrooms.getState().mode === 'level' && window.backrooms.getState().state === 'play'`,
+  )
+  assert.deepEqual(
+    (await state(host)).exit,
+    (await state(guest)).exit,
+    'both players get the same map',
+  )
+
+  await run(
+    host,
+    `(() => { const G = window.backrooms, s = G.getState(); G.monsterTo(s.px + 7, s.pz + 0.2) })()`,
+  )
+  await wait(600)
+  const seen = (await state(guest)).ents.find((e) => e.visible)
+  assert.ok(seen && seen.state !== 'hidden', 'the guest sees the entity the host runs')
+
+  await run(
+    guest,
+    `(() => { const G = window.backrooms; G.hideAll(); const e = G.getState().exit; G.teleport(e.x, e.z) })()`,
+  )
+  await until(
+    host,
+    `window.backrooms.getState().lvl === 1 && window.backrooms.getState().state === 'play'`,
+  )
+  await until(
+    guest,
+    `window.backrooms.getState().lvl === 1 && window.backrooms.getState().state === 'play'`,
+  )
+  assert.deepEqual((await state(host)).exit, (await state(guest)).exit, 'next level is shared too')
+}
+
+const server = spawn(
+  'python3',
+  ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', root],
+  {
+    stdio: 'ignore',
+  },
+)
+await wait(600)
+const browsers: Browser[] = await Promise.all(
+  [1, 2].map(() => launch({ executablePath: chrome, headless: true, args })),
+)
+const errors: string[] = []
+try {
+  const [host, guest] = await Promise.all(browsers.map((b) => b.newPage()))
+  for (const p of [host, guest]) {
+    p.on('pageerror', (e) => errors.push(String(e)))
+    await p.setViewport({ width: 480, height: 300 })
+  }
+  await coop(host, guest)
+  assert.deepEqual(errors, [], 'no page errors')
+  console.log('coop ok: invite link, join, shared map, shared entity, guest exit moves both')
+} catch (e) {
+  console.error('coop FAILED:', e instanceof Error ? e.message : e, errors)
+  process.exitCode = 1
+} finally {
+  await Promise.all(browsers.map((b) => b.close()))
+  server.kill()
+}

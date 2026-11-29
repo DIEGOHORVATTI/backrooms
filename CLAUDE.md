@@ -4,8 +4,8 @@ Jogo de terror em primeira pessoa para o celular, feito para o Ravi, com classif
 afilhado do Diego. Roda no navegador com three.js r170. Você grava tudo com uma
 filmadora VHS e atravessa uma escada de níveis. Cada nível tem a sua entidade,
 da mais fraca à mais forte (o Nível 0 tem o Pirata Clark, pedido do Ravi, na versão mais calma), e ela quase sempre espia de trás de uma
-parede em vez de atacar. Sem backend por enquanto: o link "chamar amigo" só gera
-`?room=`.
+parede em vez de atacar. Multiplayer de 2 jogadores por WebRTC (PeerJS): a porta "COM AMIGO" cria a sala e o
+link `?room=`; o servidor público do PeerJS só apresenta os dois navegadores.
 
 ## Estrutura
 
@@ -30,6 +30,9 @@ parede em vez de atacar. Sem backend por enquanto: o link "chamar amigo" só ger
   ambiente, canais contínuos), `sfx.ts` os efeitos (passos por tipo de chão, portas,
   pancadas, gotas, faíscas), `voices.ts` a voz de cada entidade e `ambience.ts` o clima de
   cada nível (vento em rajadas, água, tensão, coração, sons suspeitos aleatórios).
+- `src/net/`: multiplayer. `peer.ts` é a conexão (PeerJS), `protocol.ts` as mensagens e
+  `coop.ts` a integração: quem cria a sala comanda os mobs e os níveis, o convidado espelha;
+  os mobs miram no jogador mais perto (`entities/target.ts`).
 - `src/debug/hooks.ts`: `window.backrooms`, usado só pelo `e2e/playtest.ts`.
 - `assets/`: modelos CC-BY do Sketchfab (autores em `CREDITS.txt`) e texturas CC0.
 
@@ -54,4 +57,5 @@ parede em vez de atacar. Sem backend por enquanto: o link "chamar amigo" só ger
 
 ## Verificação
 
-`bun run ci && bun run playtest`
+`bun run ci && bun run playtest` e, mexendo em multiplayer, `bun run playtest:coop` (usa a
+internet: o servidor público do PeerJS).

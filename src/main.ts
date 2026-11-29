@@ -3,10 +3,19 @@ import { updateAmbience } from './audio/ambience'
 import { level, startAudio } from './audio/audio'
 import { playRadio, spot, zap } from './audio/sfx'
 import { exposeTestHooks } from './debug/hooks'
+import { target } from './entities/target'
+import {
+  catchSomeone,
+  chooseTarget,
+  coopTick,
+  joinIfInvited,
+  runsEntities,
+  setupCoop,
+} from './net/coop'
 import { applyOrbit } from './debug/orbit'
 import { think } from './entities/brain'
 import { loadEntities, roster } from './entities/roster'
-import { caught, closeInvite, enterLobby, reachedExit, shareInvite, useDoor } from './game/flow'
+import { closeInvite, enterLobby, reachedExit, shareInvite, useDoor } from './game/flow'
 import { isPlaying, session } from './game/session'
 import { type Body, loadBody } from './player/body'
 import { toggleCamera, toggleNightShot, toggleZoom } from './player/camcorder'
@@ -26,17 +35,21 @@ const EXIT_REACH = 1
 const DOOR_REACH = 0.75
 
 let body: Body | null = null
-const ready = Promise.all([loadBody(scene), loadProps(), loadEntities()]).then(([b]) => {
-  body = b
-  for (const e of roster) scene.add(e.obj)
-})
+const ready = Promise.all([loadBody(scene), loadProps(), loadEntities(), setupCoop()]).then(
+  ([b]) => {
+    body = b
+    for (const e of roster) scene.add(e.obj)
+  },
+)
 
 bindInput(isPlaying, { toggleCamera, toggleNightShot, toggleZoom })
+if (roomFromUrl()) byId('tapHint').textContent = 'toque para entrar na sala do amigo'
 exposeTestHooks()
 
 byId('title').addEventListener('click', async () => {
   if (session.status !== 'title') return
   startAudio()
+  joinIfInvited()
   document.documentElement.requestFullscreen?.()?.catch?.(() => {})
   ;(screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })
     .lock?.('landscape')
@@ -89,7 +102,10 @@ function play(dt: number, t: number, stage: Stage, own: Body) {
   updatePlayer(dt, t, stage.collision, own)
   stage.tick(dt, player.x, player.z)
   checkTriggers(stage)
-  if (session.hunter && isPlaying()) think(session.hunter, stage, roster, dt, caught)
+  chooseTarget(session.hunter)
+  if (session.hunter && isPlaying() && runsEntities())
+    think(session.hunter, stage, roster, dt, (e) => catchSomeone(e, target.remote))
+  coopTick(dt)
   cullProps(stage.props, stage.collision, player.x, player.z, dt)
   const lights = updateLights(
     stage.fixtures,

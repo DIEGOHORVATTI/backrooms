@@ -5,8 +5,10 @@ import { VOICES } from '../audio/voices'
 import { chase, hide } from '../entities/brain'
 import { roster } from '../entities/roster'
 import { peekSpot } from '../entities/spots'
+import { aimAt } from '../entities/target'
 import { type EntityKind, LEVELS } from '../game/levels'
 import { session } from '../game/session'
+import { net } from '../net/peer'
 import { goLevel, useDoor } from '../game/flow'
 import { forcedMove } from '../player/input'
 import { player } from '../player/state'
@@ -89,6 +91,7 @@ export function exposeTestHooks() {
       active: () => LEVELS[session.level].entity,
       ladder: () => LEVELS.map((l) => l.entity),
       plan: () => session.stage?.plan,
+      coop: () => ({ ...net }),
       features: () => session.stage?.featureCells ?? [],
       props: () => ({
         all:
@@ -101,6 +104,7 @@ export function exposeTestHooks() {
       }),
       peekTest: () => {
         if (!session.stage) return null
+        aimAt(player, false)
         const p = peekSpot(session.stage)
         if (!p) return null
         placeHunter(p.x, p.z)
