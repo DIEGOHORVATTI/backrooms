@@ -1,11 +1,13 @@
 import {
   type SurfaceSet,
   carpetedSurfaces,
+  concreteSurfaces,
+  officeSurfaces,
   tiledSurfaces,
   yellowSurfaces,
 } from '../render/materials'
 
-export type PropSet = 'office' | 'home' | 'mix'
+export type PropSet = 'office' | 'home' | 'mix' | 'storage'
 
 export type Theme = {
   fog: number
@@ -32,6 +34,30 @@ export const THEMES = {
     props: 'mix',
     water: false,
     surfaces: yellowSurfaces,
+  },
+  concrete: {
+    fog: 0x16171a,
+    fogDensity: 0.055,
+    light: 0xdfe8ff,
+    sky: 0x9aa4b4,
+    ground: 0x1a1a1c,
+    ambient: 0.16,
+    lampsOn: 0.6,
+    props: 'storage',
+    water: false,
+    surfaces: concreteSurfaces,
+  },
+  office: {
+    fog: 0x2b2e33,
+    fogDensity: 0.04,
+    light: 0xf4f7ff,
+    sky: 0xe8eef8,
+    ground: 0x3a3f46,
+    ambient: 0.3,
+    lampsOn: 0.7,
+    props: 'office',
+    water: false,
+    surfaces: officeSurfaces,
   },
   pool: {
     fog: 0xa9c9cf,
@@ -90,11 +116,10 @@ export type ThemeName = keyof typeof THEMES
 
 const built = new Map<ThemeName, SurfaceSet>()
 
-export function surfacesOf(name: ThemeName) {
-  let set = built.get(name)
-  if (!set) {
-    set = THEMES[name].surfaces()
-    built.set(name, set)
-  }
-  return set
+export function surfacesOf(name: ThemeName): SurfaceSet {
+  const cached = built.get(name)
+  if (cached) return cached
+  const made: SurfaceSet = THEMES[name].surfaces()
+  built.set(name, made)
+  return made
 }

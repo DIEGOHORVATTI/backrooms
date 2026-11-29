@@ -5,14 +5,15 @@ afilhado do Diego. Roda no navegador com three.js r170. Você grava tudo com uma
 filmadora VHS e atravessa uma escada de níveis. Cada nível tem um só tipo de
 entidade, da mais fraca à mais forte, e ela quase sempre espia de trás de uma
 parede em vez de atacar. Sem backend por enquanto: o link "chamar amigo" só gera
-`?sala=`.
+`?room=`.
 
 ## Estrutura
 
 - `src/config.ts`: medidas e velocidades (puro). `src/device.ts`: flags do navegador.
 - `src/world/`: planta do escritório (`office.ts`, puro e testado), colisão e linha de
   visão (`collision.ts`, puro e testado), temas por nível (`themes.ts`), montagem da
-  sala inicial e dos níveis (`stage.ts`, `shell.ts`, `walls.ts`, `door.ts`), luzes
+  níveis (`stage.ts`, `shell.ts`, `walls.ts`, `door.ts`), sala inicial com as portas
+  desenhadas a giz (`lobby.ts`, `chalkDoor.ts`), luzes
   reaproveitadas (`lights.ts`) e móveis espalhados (`props.ts`).
 - `src/entities/`: dados de cada entidade (`kinds.ts`), modelo GLB animado
   (`model.ts`), Smiler procedural (`smiler.ts`), onde aparecer e se esconder

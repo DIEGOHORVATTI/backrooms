@@ -27,6 +27,7 @@ type Hooks = {
   hideAll: () => void
   door: (a: 'solo' | 'invite') => void
   active: () => string | null
+  ladder: () => (string | null)[]
   plan: () => { vW: boolean[][] }
   peekTest: () => number[] | null
 }
@@ -57,7 +58,7 @@ async function playtest(page: Page, errors: string[]) {
   await wait(300)
   assert.match(
     await page.$eval('#inviteLink', (e) => e.textContent ?? ''),
-    /\?sala=[a-z0-9]{4,}/,
+    /\?room=[a-z0-9]{4,}/,
     'invite link',
   )
   await page.click('#inviteBack')
@@ -99,11 +100,10 @@ async function playtest(page: Page, errors: string[]) {
   await shot('caught')
   await until(`window.backrooms.getState().state === 'play'`, 10000)
 
-  for (const [n, entity] of [
-    [1, null],
-    [2, 'smiler'],
-    [3, 'clark'],
-  ] as const) {
+  const ladder = await page.evaluate(() => window.backrooms.ladder())
+  assert.deepEqual(ladder.slice(0, 1), ['partygoer'], 'the ladder starts with the weakest entity')
+  for (let n = 1; n < ladder.length; n++) {
+    const entity = ladder[n]
     const { exit } = await state()
     assert.ok(exit, 'level has an exit')
     await page.evaluate(
@@ -178,7 +178,7 @@ try {
   })
   await playtest(page, errors)
   console.log(
-    'playtest ok: lobby, invite, 4 levels with their entities, catch, peek, end, no errors',
+    'playtest ok: lobby, invite, every level with its entity, catch, peek, end, no errors',
   )
 } catch (e) {
   console.error('playtest FAILED:', e instanceof Error ? e.message : e, errors)

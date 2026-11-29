@@ -48,6 +48,7 @@ export function exposeTestHooks() {
       hideAll: () => roster.forEach((e) => hide(e, 999)),
       door: (action: DoorAction) => useDoor(action),
       active: () => LEVELS[session.level].entity,
+      ladder: () => LEVELS.map((l) => l.entity),
       plan: () => session.stage?.plan,
       props: () => ({
         all:

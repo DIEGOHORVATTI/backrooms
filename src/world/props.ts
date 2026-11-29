@@ -64,10 +64,17 @@ const HOME: [Vignette, number][] = [
   ['tvset', 2],
   ['clothes', 1],
 ]
+const STORAGE: [Vignette, number][] = [
+  ['boxes', 4],
+  ['crts', 2],
+  ['row', 1],
+  ['fridge', 1],
+]
 const SETS: Record<PropSet, [Vignette, number][]> = {
   office: OFFICE,
   home: HOME,
   mix: [...OFFICE, ...HOME],
+  storage: STORAGE,
 }
 const MAX_VIGNETTES = 30
 

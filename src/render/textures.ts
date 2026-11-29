@@ -103,20 +103,6 @@ export function glow() {
   return new THREE.CanvasTexture(c)
 }
 
-export function sign(text: string) {
-  const { c, ctx } = canvas(512, 128)
-  ctx.fillStyle = '#1b1b17'
-  ctx.fillRect(0, 0, 512, 128)
-  ctx.fillStyle = '#fff6d8'
-  ctx.font = 'bold 64px "Courier New", monospace'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(text, 256, 66)
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
-}
-
 export function smileFace() {
   const { c, ctx } = canvas(256)
   ctx.fillStyle = '#fff'
@@ -137,4 +123,49 @@ export function smileFace() {
   for (let i = 0; i < 13; i++)
     ctx.fillRect(44 + i * 13.5, 140 + Math.sin((i / 12) * Math.PI) * 26, 2.5, 26)
   return new THREE.CanvasTexture(c)
+}
+
+export function concrete(rx: number, ry: number, tone: number) {
+  const { c, ctx } = canvas(512)
+  ctx.fillStyle = `rgb(${tone},${tone},${tone - 4})`
+  ctx.fillRect(0, 0, 512, 512)
+  for (let i = 0; i < 26000; i++) {
+    const v = Math.random() < 0.5 ? 0 : 255
+    ctx.fillStyle = `rgba(${v},${v},${v},${Math.random() * 0.07})`
+    ctx.fillRect(
+      Math.random() * 512,
+      Math.random() * 512,
+      1 + Math.random() * 2,
+      1 + Math.random() * 2,
+    )
+  }
+  for (let i = 0; i < 7; i++) {
+    const sx = Math.random() * 512
+    const sy = Math.random() * 512
+    const stain = ctx.createRadialGradient(sx, sy, 0, sx, sy, 40 + Math.random() * 90)
+    stain.addColorStop(0, 'rgba(40,38,30,.22)')
+    stain.addColorStop(1, 'rgba(40,38,30,0)')
+    ctx.fillStyle = stain
+    ctx.fillRect(sx - 130, sy - 130, 260, 260)
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,.18)'
+  ctx.lineWidth = 2
+  for (const y of [0, 256]) ctx.strokeRect(1, y + 1, 510, 254)
+  return repeating(new THREE.CanvasTexture(c), rx, ry, true)
+}
+
+export function paint(rx: number, ry: number, color: string) {
+  const { c, ctx } = canvas(256)
+  ctx.fillStyle = color
+  ctx.fillRect(0, 0, 256, 256)
+  for (let i = 0; i < 5000; i++) {
+    ctx.fillStyle = `rgba(0,0,0,${Math.random() * 0.035})`
+    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2)
+  }
+  const scuff = ctx.createLinearGradient(0, 256, 0, 190)
+  scuff.addColorStop(0, 'rgba(60,60,70,.25)')
+  scuff.addColorStop(1, 'rgba(60,60,70,0)')
+  ctx.fillStyle = scuff
+  ctx.fillRect(0, 190, 256, 66)
+  return repeating(new THREE.CanvasTexture(c), rx, ry, true)
 }

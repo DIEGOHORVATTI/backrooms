@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { CEILING, CELL, MAP_SIZE } from '../config'
-import { YELLOW_WALLPAPER, glow, photo, tiles, wallpaper } from './textures'
+import { YELLOW_WALLPAPER, concrete, glow, paint, photo, tiles, wallpaper } from './textures'
 
 export type SurfaceSet = {
   wall: THREE.Material
@@ -89,6 +89,50 @@ export function carpetedSurfaces(look: CarpetedLook): SurfaceSet {
     ceil: new THREE.MeshStandardMaterial({
       color: look.ceil ?? 0xe9dfb8,
       map: ceiling('ceil_c'),
+      roughness: 0.95,
+    }),
+  }
+}
+
+export function concreteSurfaces(): SurfaceSet {
+  const wall = new THREE.MeshStandardMaterial({
+    map: concrete(CELL / 2.4, CEILING / 2.4, 128),
+    roughness: 0.92,
+  })
+  return {
+    wall,
+    base: wall,
+    floor: new THREE.MeshStandardMaterial({
+      map: concrete(MAP_SIZE / 3, MAP_SIZE / 3, 92),
+      roughness: 0.45,
+      metalness: 0.1,
+    }),
+    ceil: new THREE.MeshStandardMaterial({
+      map: concrete(MAP_SIZE / 3, MAP_SIZE / 3, 70),
+      roughness: 1,
+    }),
+  }
+}
+
+export function officeSurfaces(): SurfaceSet {
+  return {
+    wall: new THREE.MeshStandardMaterial({
+      map: paint(CELL / 1.6, 1, '#d9dbd4'),
+      normalMap: wallNormal,
+      normalScale: new THREE.Vector2(0.3, 0.3),
+      roughness: 0.85,
+    }),
+    base: new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.6 }),
+    floor: new THREE.MeshStandardMaterial({
+      color: 0x7d8a96,
+      map: carpet('carpet_c'),
+      normalMap: carpet('carpet_n'),
+      roughness: 1,
+    }),
+    ceil: new THREE.MeshStandardMaterial({
+      color: 0xf2f2ee,
+      map: ceiling('ceil_c'),
+      normalMap: ceiling('ceil_n'),
       roughness: 0.95,
     }),
   }

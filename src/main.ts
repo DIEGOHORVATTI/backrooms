@@ -50,7 +50,7 @@ const near = (x: number, z: number, r: number) => Math.hypot(x - player.x, z - p
 
 function checkTriggers(stage: Stage) {
   if (stage.exit && near(stage.exit.x, stage.exit.z, EXIT_REACH)) return reachedExit()
-  const door = stage.doors.find((d) => near(d.x, d.z, DOOR_REACH))
+  const door = stage.doors.find((d) => d.ready() && near(d.x, d.z, DOOR_REACH))
   if (door) useDoor(door.action)
 }
 
@@ -62,6 +62,7 @@ function hum(fixture: { x: number; z: number } | null) {
 
 function play(dt: number, t: number, stage: Stage, own: Body) {
   updatePlayer(dt, t, stage.collision, own)
+  stage.tick(dt)
   checkTriggers(stage)
   if (session.hunter && isPlaying()) think(session.hunter, stage, roster, dt, caught)
   cullProps(stage.props, stage.collision, player.x, player.z, dt)

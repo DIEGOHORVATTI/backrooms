@@ -8,7 +8,8 @@ import { camera, post } from '../render/renderer'
 import { EYE_HEIGHT } from '../config'
 import { byId, showScreen } from '../ui/dom'
 import { hideAllControls, resetTape, showTouchControls, syncCameraUi } from '../ui/hud'
-import { type DoorAction, type Stage, buildLevel, buildLobby } from '../world/stage'
+import { buildLobby } from '../world/lobby'
+import { type DoorAction, type Stage, buildLevel } from '../world/stage'
 import { LEVELS, isLastLevel } from './levels'
 import { session } from './session'
 
@@ -60,7 +61,7 @@ const shareLabel = (text: string) =>
 
 function inviteLink() {
   const room = Math.random().toString(36).slice(2, 8)
-  return `${location.origin}${location.pathname}?sala=${room}`
+  return `${location.origin}${location.pathname}?room=${room}`
 }
 
 export function useDoor(action: DoorAction) {
