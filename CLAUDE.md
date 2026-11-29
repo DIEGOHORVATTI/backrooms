@@ -52,8 +52,9 @@ link `?room=`; o servidor público do PeerJS só apresenta os dois navegadores.
 - Lógica pura (planta, colisão) não importa three nem o DOM, e tem teste.
 - Lint é `oxlint` e format é `oxfmt`. Nunca ESLint, Biome ou Prettier.
 - Modelo novo do Sketchfab: só CC-BY, encolher as texturas com
-  `bun tools/shrink-glb.ts bruto.glb assets/models/x.glb 1024` antes de entrar em
-  `assets/` e registrar o autor em `CREDITS.txt` e na tela final do `index.html`.
+  `bun tools/shrink-glb.ts bruto.glb x.glb 1024` e comprimir com
+  `bun tools/optimize-glb.ts x.glb assets/models/x.glb [proporção da malha]` (meshopt; o
+  carregador é `render/gltf.ts`) antes de entrar em `assets/` e registrar o autor em `CREDITS.txt` e na tela final do `index.html`.
 - Tokens do Sketchfab e do OpenRouter ficam em `../.env`. Nunca imprimir.
 - Publicado em https://backrooms.horvatti.com (projeto Vercel `backrooms`, sem ligação com o
   Git: nenhum push faz deploy). Publicar de novo com `bun run deploy`, só quando o Diego

@@ -1,5 +1,6 @@
+import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { gltfLoader } from '../../render/gltf'
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { blackWindow, exitSign, puddle } from '../decor'
 
 type Spec = { folder: 'props' | 'home'; height: number; yaw?: number }
@@ -55,7 +56,7 @@ async function load(loader: GLTFLoader, name: Item, spec: Spec) {
 }
 
 export async function loadProps() {
-  const loader = new GLTFLoader()
+  const loader = gltfLoader()
   await Promise.all(Object.entries(CATALOG).map(([k, spec]) => load(loader, k as Item, spec)))
 }
 

@@ -1,4 +1,4 @@
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { gltfLoader } from '../render/gltf'
 import type { EntityKind } from '../game/levels'
 import { MODELS } from './kinds'
 import { makeModelEntity } from './model'
@@ -11,7 +11,7 @@ const FIRST_APPEARANCE: [number, number] = [12, 22]
 export const roster: Entity[] = []
 
 export async function loadEntities() {
-  const loader = new GLTFLoader()
+  const loader = gltfLoader()
   const loaded = await Promise.all(
     (Object.keys(MODELS) as EntityKind[]).map(async (kind) => {
       const model = MODELS[kind]

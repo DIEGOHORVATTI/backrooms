@@ -1,5 +1,6 @@
+import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { gltfLoader } from '../render/gltf'
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 const HEIGHT = 1.78
 const LEG = HEIGHT * 0.46
@@ -93,7 +94,7 @@ async function loadCamcorder(loader: GLTFLoader) {
 }
 
 export async function loadBody(scene: THREE.Scene): Promise<Body> {
-  const loader = new GLTFLoader()
+  const loader = gltfLoader()
   const [suit, camcorder] = await Promise.all([
     loader.loadAsync('assets/models/player.glb'),
     loadCamcorder(loader),
