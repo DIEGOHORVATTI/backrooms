@@ -56,6 +56,7 @@ export function lightTheme(theme: Theme) {
 }
 
 let reassignIn = 0
+const HAUNT_RADIUS = 7
 
 function startsBurst(f: Fixture, t: number) {
   f.nextBurst ??= t + 1 + Math.random() * 6
@@ -87,6 +88,7 @@ export function updateLights(
   nightShot: boolean,
   dt: number,
   t: number,
+  haunt: { x: number; z: number } | null = null,
 ) {
   if ((reassignIn -= dt) <= 0) {
     reassignIn = 0.25
@@ -97,7 +99,11 @@ export function updateLights(
     if (!fixture) continue
     if (fixture.flicker && startsBurst(fixture, t)) sparked = fixture
     const failing = fixture.flicker && t < (fixture.burstUntil ?? 0)
-    const dim = failing && (Math.sin(t * 47 + fixture.x) > 0 || Math.random() < 0.3)
+    const haunted = !!haunt && Math.hypot(fixture.x - haunt.x, fixture.z - haunt.z) < HAUNT_RADIUS
+    const dim =
+      (failing && (Math.sin(t * 47 + fixture.x) > 0 || Math.random() < 0.3)) ||
+      (haunted && Math.random() < 0.4)
+    if (haunted && !sparked && Math.random() < dt * 0.8) sparked = fixture
     const power = light instanceof THREE.SpotLight ? SPOT_POWER : POINT_POWER
     light.intensity = power * (dim ? 0.1 : 1) * (nightShot ? 0.6 : 1)
   }

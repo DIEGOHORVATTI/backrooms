@@ -1,24 +1,27 @@
 import { emitter, later, placeAt, thump } from '../audio/audio'
+import { sting } from '../audio/sfx'
 import { VOICES } from '../audio/voices'
 import { CROUCH_SIGHT_RANGE, HEAR_RUN, SIGHT_RANGE } from '../config'
 import { player, playerForward } from '../player/state'
 import { between, clamp, damp, wrapAngle } from '../util/math'
 import type { Stage } from '../world/stage'
-import { hidingSpot, openVantage, peekSpot, route } from './spots'
+import { behindPlayer, hidingSpot, openVantage, peekSpot, route } from './spots'
 import type { Entity } from './types'
 
 const PEEK_CHANCE = 0.75
 const STARE_BEFORE_DECIDING = 1.4
 const TOO_CLOSE = 4.5
 const CATCH_DISTANCE = 0.95
-const LOSE_TRACK_AFTER = 5
+const LOSE_TRACK_AFTER = 6
+const BEHIND_CHANCE = 0.22
+const LURK_STARE = 0.6
 const PEEK_LEAN = 0.24
 const VIEW_CONE = Math.cos(0.65)
 
 export type Senses = { dist: number; dx: number; dz: number; sight: boolean; seen: boolean }
 
 export function hide(e: Entity, timer = between(e.cfg.rest[0], e.cfg.rest[1])) {
-  Object.assign(e, { state: 'hidden', timer, path: [], seenFor: 0, peek: null })
+  Object.assign(e, { state: 'hidden', timer, path: [], seenFor: 0, peek: null, lurking: false })
   e.obj.visible = false
 }
 
@@ -40,7 +43,28 @@ function decide(e: Entity, stage: Stage, close: boolean) {
   else leave(e, stage)
 }
 
+function lurkBehind(e: Entity, stage: Stage) {
+  const spot = Math.random() < BEHIND_CHANCE ? behindPlayer(stage) : null
+  if (!spot) return false
+  Object.assign(e, {
+    x: spot[0],
+    z: spot[1],
+    state: 'stalk',
+    timer: between(8, 14),
+    path: [],
+    seenFor: 0,
+    peek: null,
+    lurking: true,
+  })
+  e.obj.rotation.y = Math.atan2(player.x - e.x, player.z - e.z)
+  e.obj.visible = true
+  e.anim.play('idle')
+  placeAt(e.sound, e.x, 1.5, e.z)
+  return true
+}
+
 function appear(e: Entity, stage: Stage, others: readonly Entity[]) {
+  if (lurkBehind(e, stage)) return true
   const peek = Math.random() < PEEK_CHANCE ? peekSpot(stage) : null
   const spot = peek ? [peek.x, peek.z] : openVantage(stage, others)
   if (!spot) {
@@ -54,6 +78,7 @@ function appear(e: Entity, stage: Stage, others: readonly Entity[]) {
     timer: peek ? between(7, 13) : between(10, 20),
     path: [],
     seenFor: 0,
+    lurking: false,
     peek: peek && { x: peek.headX - peek.x, z: peek.headZ - peek.z },
   })
   e.obj.rotation.y = Math.atan2(player.x - e.x, player.z - e.z)
@@ -79,10 +104,14 @@ function sense(e: Entity, stage: Stage): Senses {
 
 function stalk(e: Entity, stage: Stage, s: Senses, dt: number) {
   if (s.seen) {
+    if (e.seenFor === 0) sting(e.lurking ? 1 : 0.6)
     e.seenFor += dt
     e.path = []
-    if (e.seenFor > STARE_BEFORE_DECIDING || s.dist < TOO_CLOSE)
+    if (e.lurking && e.seenFor > LURK_STARE) decide(e, stage, true)
+    else if (e.seenFor > STARE_BEFORE_DECIDING || s.dist < TOO_CLOSE)
       decide(e, stage, s.dist < TOO_CLOSE)
+  } else if (e.lurking) {
+    e.path = []
   } else if (e.peek) {
     if (s.dist < TOO_CLOSE) decide(e, stage, true)
   } else if (s.dist > 3.5) {
@@ -93,7 +122,7 @@ function stalk(e: Entity, stage: Stage, s: Senses, dt: number) {
     if (player.noise >= HEAR_RUN && s.dist < 12 && Math.random() < dt * 0.6) chase(e)
   } else decide(e, stage, true)
   if (e.state === 'stalk' && e.timer <= 0) leave(e, stage)
-  return e.state === 'stalk' && !s.seen && !e.peek && s.dist > 3.5 ? e.cfg.creep : 0
+  return e.state === 'stalk' && !s.seen && !e.peek && !e.lurking && s.dist > 3.5 ? e.cfg.creep : 0
 }
 
 function pursue(e: Entity, stage: Stage, s: Senses, dt: number, onCatch: (e: Entity) => void) {

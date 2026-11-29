@@ -1,6 +1,6 @@
 import { OMENS, type Omen } from '../audio/ambience'
 import { loudness } from '../audio/audio'
-import { drip, heartbeat, spot, zap } from '../audio/sfx'
+import { drip, heartbeat, spot, sting, zap } from '../audio/sfx'
 import { VOICES } from '../audio/voices'
 import { chase, hide } from '../entities/brain'
 import { roster } from '../entities/roster'
@@ -61,6 +61,7 @@ export function exposeTestHooks() {
         'zap',
         'drip',
         'heartbeat',
+        'sting',
       ],
       sound: (name: string) => {
         const at = spot(player.x - Math.sin(player.yaw) * 4, player.z - Math.cos(player.yaw) * 4)
@@ -69,6 +70,7 @@ export function exposeTestHooks() {
         if (name === 'zap') return zap(at)
         if (name === 'drip') return drip(at)
         if (name === 'heartbeat') return heartbeat(0.7)
+        if (name === 'sting') return sting(1)
         OMENS[name as Omen](player.x + 4, player.z)
       },
       orbit: (view: Partial<typeof orbit>) => Object.assign(orbit, view),

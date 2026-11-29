@@ -40,6 +40,7 @@ export type Entity = {
   stepIn: number
   lastSeen: [number, number]
   peek: { x: number; z: number } | null
+  lurking: boolean
   sound: PannerNode | null
   skipped: number
 }
@@ -68,6 +69,7 @@ export function blankEntity(
     stepIn: 0,
     lastSeen: [0, 0],
     peek: null,
+    lurking: false,
     sound: null,
     skipped: 0,
   }

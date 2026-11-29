@@ -66,6 +66,19 @@ export function openVantage(stage: Stage, others: readonly Entity[]) {
   return found.length ? pick(found) : null
 }
 
+export function behindPlayer(stage: Stage): [number, number] | null {
+  const f = playerForward()
+  for (let tries = 0; tries < 6; tries++) {
+    const d = 3.6 + Math.random() * 1.6
+    const a = (Math.random() - 0.5) * 0.9
+    const x = player.x - (f.x * Math.cos(a) - f.z * Math.sin(a)) * d
+    const z = player.z - (f.z * Math.cos(a) + f.x * Math.sin(a)) * d
+    if (!stage.collision.blocked(x, z, 0.35) && stage.collision.sees(x, z, player.x, player.z))
+      return [x, z]
+  }
+  return null
+}
+
 export function hidingSpot(stage: Stage, from: Entity): [number, number] | null {
   const [sx, sz] = cellOf(from.x, from.z)
   const d = bfs(stage.plan, sx, sz)

@@ -137,3 +137,18 @@ export function doorSlide(at: AudioNode | null) {
   thump(700, 0.25, 0.9, at, 'bandpass', 0.6)
   later(0.85, () => thump(260, 0.35, 0.12, at))
 }
+
+export function sting(intensity: number) {
+  const a = audio()
+  if (!a) return
+  for (const [f, type] of [
+    [92.5, 'sawtooth'],
+    [98, 'sawtooth'],
+    [138.6, 'square'],
+    [185, 'sawtooth'],
+    [196, 'triangle'],
+  ] as const)
+    tone(f, f * 0.97, 1.6, 0.16 * intensity, type, a.master)
+  thump(180, 0.7 * intensity, 0.4, a.master)
+  thump(5000, 0.3 * intensity, 0.25, a.master, 'highpass')
+}

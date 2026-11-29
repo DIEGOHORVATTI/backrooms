@@ -58,6 +58,19 @@ function checkTriggers(stage: Stage) {
   if (door) useDoor(door.action)
 }
 
+function presence() {
+  const e = session.hunter
+  if (!e || e.state === 'hidden' || !e.obj.visible) return null
+  return { x: e.x, z: e.z, d: Math.hypot(e.x - player.x, e.z - player.z), seen: e.inner.visible }
+}
+
+function interference() {
+  const p = presence()
+  if (!p || !p.seen || p.d > 9) return 0
+  const k = 1 - p.d / 9
+  return k * k * (0.22 + 0.12 * Math.random())
+}
+
 function tension() {
   const e = session.hunter
   if (!e || e.state === 'hidden') return e ? 0.12 : 0.04
@@ -78,12 +91,20 @@ function play(dt: number, t: number, stage: Stage, own: Body) {
   checkTriggers(stage)
   if (session.hunter && isPlaying()) think(session.hunter, stage, roster, dt, caught)
   cullProps(stage.props, stage.collision, player.x, player.z, dt)
-  const lights = updateLights(stage.fixtures, player.x, player.z, player.nightShot, dt, t)
+  const lights = updateLights(
+    stage.fixtures,
+    player.x,
+    player.z,
+    player.nightShot,
+    dt,
+    t,
+    presence(),
+  )
   hum(lights.nearest)
   if (lights.sparked) zap(spot(lights.sparked.x, lights.sparked.z, 2.6))
   updateAmbience(player.x, player.z, tension(), dt)
-  if (session.portalShock > 0)
-    post.uniforms.shock.value = Math.max(0, (session.portalShock -= dt) * 1.6)
+  session.portalShock = Math.max(0, session.portalShock - dt)
+  post.uniforms.shock.value = Math.max(session.portalShock * 1.6, interference())
   if (stage.radio) playRadio(stage.radio.x, stage.radio.z, dt)
   updateHud(dt)
 }
