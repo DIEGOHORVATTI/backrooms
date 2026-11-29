@@ -55,6 +55,9 @@ export function goLevel(n: number) {
   }, LEVEL_CARD_MS)
 }
 
+const shareLabel = (text: string) =>
+  byId('inviteShare').querySelector('.text')?.replaceChildren(text)
+
 function inviteLink() {
   const room = Math.random().toString(36).slice(2, 8)
   return `${location.origin}${location.pathname}?sala=${room}`
@@ -83,7 +86,7 @@ export function closeInvite() {
   session.status = 'play'
   session.doorBusy = false
   player.z = 1.8
-  byId('inviteShare').textContent = 'COMPARTILHAR LINK'
+  shareLabel('COMPARTILHAR LINK')
   lockPointer()
 }
 
@@ -94,10 +97,10 @@ export async function shareInvite() {
       await navigator.share({ title: 'Backrooms', text: 'Entra no Backrooms comigo!', url })
     else {
       await navigator.clipboard.writeText(url)
-      byId('inviteShare').textContent = 'COPIADO!'
+      shareLabel('COPIADO!')
     }
   } catch {
-    byId('inviteShare').textContent = 'COMPARTILHAR LINK'
+    shareLabel('COMPARTILHAR LINK')
   }
 }
 
