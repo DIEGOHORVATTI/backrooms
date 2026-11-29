@@ -11,15 +11,16 @@ link `?room=`; o servidor público do PeerJS só apresenta os dois navegadores.
 
 - `src/config.ts`: medidas e velocidades (puro). `src/device.ts`: flags do navegador.
 - `src/world/`: planta do escritório (`office.ts`, puro e testado), colisão e linha de
-  visão (`collision.ts`, puro e testado), temas por nível (`themes.ts`), montagem da
+  visão (`collision.ts`, puro e testado), temas por nível (`themes/`), montagem da
   níveis (`stage.ts`, `shell.ts`, `walls.ts`, `door.ts`), sala inicial com as portas
   desenhadas a giz (`lobby.ts`, `chalkDoor.ts`), luzes
   reaproveitadas (`lights.ts`), elementos especiais de cada nível (`features/`: buracos com
-  escada nos Poolrooms, elevadores no Hotel, fonte no Nível 94) e móveis (`props/`: catálogo de modelos, cenas montadas e
+  escada nos Poolrooms, elevadores no Hotel, fonte no Nível 94, vapor no Nível 2, balões e
+  confete no Level Fun), sorrisos no céu do Nível 94 (`skySmiles.ts`) e móveis (`props/`: catálogo de modelos, cenas montadas e
   o conjunto de cada nível conforme a wiki dos Backrooms).
 - `src/entities/`: dados de cada entidade (`kinds.ts`), modelo GLB animado
-  (`model.ts`), movimento por código para modelo sem animação (`motion.ts`), Smiler
-  procedural (`smiler.ts`), onde aparecer e se esconder
+  (`model.ts`), movimento por código para modelo sem animação (`motion.ts`), Smiler e
+  vulto de olhos vermelhos procedurais (`smiler.ts`), onde aparecer e se esconder
   (`spots.ts`) e comportamento (`brain.ts`: espiar, encarar, sumir, às vezes perseguir).
 - `src/player/`: estado, controles (teclado, mouse e toque), corpo de hazmat posado
   à mão (`body.ts`) e filmadora (`camcorder.ts`).

@@ -2,7 +2,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { EntityKind } from '../game/levels'
 import { MODELS } from './kinds'
 import { makeModelEntity } from './model'
-import { makeSmiler } from './smiler'
+import { makeSmiler, makeWatcher } from './smiler'
 import { hide } from './brain'
 import type { Entity } from './types'
 
@@ -22,7 +22,7 @@ export async function loadEntities() {
     }),
   )
   for (const e of loaded) if (e) roster.push(e)
-  roster.push(makeSmiler())
+  roster.push(makeSmiler(), makeWatcher())
 }
 
 export function activate(kind: EntityKind | null) {

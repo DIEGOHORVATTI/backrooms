@@ -1,0 +1,68 @@
+import { carpetedSurfaces, concreteSurfaces } from '../../render/materials'
+import type { Theme } from './types'
+
+export const MIDDLE = {
+  maintenance: {
+    fog: 0x0b0a09,
+    fogDensity: 0.075,
+    light: 0xffc98a,
+    sky: 0x5a4a3a,
+    ground: 0x0e0c0a,
+    ambient: 0.08,
+    lampsOn: 0.45,
+    props: null,
+    water: false,
+    outdoor: false,
+    pipes: 44,
+    fixture: 'bulb',
+    feature: 'steam',
+    sound: {
+      floor: 'concrete',
+      hum: 0.01,
+      room: 0.35,
+      wind: 0.05,
+      water: 0,
+      echo: 2.2,
+      wet: 0.4,
+      drips: true,
+      omens: ['clank', 'clank', 'steps', 'knocks', 'whisper'],
+    },
+    surfaces: () => concreteSurfaces(66, 52),
+  },
+  fun: {
+    fog: 0x3a2a18,
+    fogDensity: 0.04,
+    light: 0xfff0d8,
+    sky: 0xfff4d6,
+    ground: 0x4a2030,
+    ambient: 0.28,
+    lampsOn: 0.9,
+    props: null,
+    water: false,
+    outdoor: false,
+    pipes: 0,
+    fixture: 'troffer',
+    feature: 'party',
+    sound: {
+      floor: 'carpet',
+      hum: 0.03,
+      room: 0.2,
+      wind: 0.02,
+      water: 0,
+      echo: 1.3,
+      wet: 0.2,
+      drips: false,
+      omens: ['steps', 'knocks', 'whisper', 'door'],
+    },
+    surfaces: () =>
+      carpetedSurfaces({
+        wallpaper: {
+          base: '#e9cf62',
+          stripe: 'rgba(214,52,110,.28)',
+          motif: 'rgba(40,120,210,.4)',
+        },
+        carpet: 0x9a2e5a,
+        base: 0x5a2238,
+      }),
+  },
+} satisfies Record<string, Theme>

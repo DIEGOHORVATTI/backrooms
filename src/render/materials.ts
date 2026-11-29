@@ -104,16 +104,16 @@ export function carpetedSurfaces(look: CarpetedLook): SurfaceSet {
   }
 }
 
-export function concreteSurfaces(): SurfaceSet {
+export function concreteSurfaces(wallTone = 128, floorTone = 92): SurfaceSet {
   const wall = new THREE.MeshStandardMaterial({
-    map: concrete(CELL / 2.4, CEILING / 2.4, 128),
+    map: concrete(CELL / 2.4, CEILING / 2.4, wallTone),
     roughness: 0.92,
   })
   return {
     wall,
     base: wall,
     floor: new THREE.MeshStandardMaterial({
-      map: concrete(MAP_SIZE / 3, MAP_SIZE / 3, 92),
+      map: concrete(MAP_SIZE / 3, MAP_SIZE / 3, floorTone),
       roughness: 0.45,
       metalness: 0.1,
     }),

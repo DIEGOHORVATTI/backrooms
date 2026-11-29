@@ -10,6 +10,7 @@ import type { Fixture } from './lights'
 import { lightTheme } from './lights'
 import { type Plan, canMove, farthestCell, office, rng, wallsAround } from './office'
 import { addTown, scatter } from './props/scatter'
+import { skySmiles } from './skySmiles'
 import { addFixtures, addFloorAndCeiling, addHills, addPillars, addWalls } from './shell'
 import { THEMES, type ThemeName, surfacesOf } from './themes'
 import { pillarBox, planSegments, segmentBox } from './walls'
@@ -96,6 +97,7 @@ export function buildLevel(themeName: ThemeName, seed: number) {
   addPillars(group, surfaces, pillars)
   addFloorAndCeiling(group, surfaces, MAP_SIZE, MAP_SIZE, theme, feature?.holes)
   if (feature) group.add(feature.group)
+  const sky = theme.outdoor ? skySmiles(group, random) : null
   if (theme.outdoor) {
     addHills(group, MAP_SIZE, random)
     addTown(group, MAP_SIZE, random)
@@ -116,7 +118,7 @@ export function buildLevel(themeName: ThemeName, seed: number) {
     sign.position.y = 2.3
     exitDoor.add(sign)
   }
-  if (theme.pipes) addPipes(group, random)
+  if (theme.pipes) addPipes(group, random, theme.pipes)
   const radioSpot = { x: exit.x + 0.9, z: exit.z + 0.4 }
   const box = radio()
   box.position.set(radioSpot.x, 0.1, radioSpot.z)
@@ -150,7 +152,10 @@ export function buildLevel(themeName: ThemeName, seed: number) {
     doors: [],
     start: { x: CELL / 2, z: CELL / 2, yaw },
     featureCells: feature?.cells,
-    tick: feature?.tick ?? (() => {}),
+    tick: (dt, px, pz) => {
+      feature?.tick(dt, px, pz)
+      sky?.(dt, px, pz)
+    },
     leave: feature?.leave ?? (() => {}),
   })
 }

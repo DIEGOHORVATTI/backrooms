@@ -195,3 +195,16 @@ function foliage(rx: number, ry: number, base: string, size: number, density: nu
 export const grass = (rx: number, ry: number) => foliage(rx, ry, '#5e7a3a', 3, 9000)
 
 export const hedge = (rx: number, ry: number) => foliage(rx, ry, '#2f4a22', 9, 2600)
+
+export function redEyes() {
+  const { c, ctx } = canvas(256)
+  ctx.fillStyle = '#ff2a10'
+  ctx.shadowColor = '#ff1a00'
+  ctx.shadowBlur = 24
+  for (const ex of [92, 164]) {
+    ctx.beginPath()
+    ctx.ellipse(ex, 110, 16, 9, ex < 128 ? 0.25 : -0.25, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  return new THREE.CanvasTexture(c)
+}

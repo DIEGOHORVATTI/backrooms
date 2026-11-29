@@ -64,6 +64,13 @@ export const VOICES: Record<EntityKind, Voice> = {
       repeat(4, 0.2, (i) => tone(210 - i * 20, 150, 0.18, 0.32, 'square', at))
     },
   },
+  watcher: {
+    near: (at) => tone(48, 44, 2.4, 0.3, 'sine', at),
+    chase: (at) => {
+      tone(60, 38, 1.6, 0.8, 'sawtooth', at)
+      repeat(3, 0.35, () => thump(180, 0.5, 0.25, at))
+    },
+  },
   hound: {
     near: pant,
     chase: (at) => {

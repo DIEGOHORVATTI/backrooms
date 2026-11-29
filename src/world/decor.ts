@@ -80,8 +80,8 @@ export function puddle() {
   return g
 }
 
-export function addPipes(group: THREE.Group, random: () => number) {
-  const runs = 3 + Math.floor(random() * 3)
+export function addPipes(group: THREE.Group, random: () => number, runs: number) {
+  const walls = runs > 8
   for (let i = 0; i < runs; i++) {
     const alongX = random() < 0.5
     const lane = Math.floor(random() * (MAP_SIZE / CELL)) * CELL + 0.25 + random() * 0.3
@@ -92,7 +92,7 @@ export function addPipes(group: THREE.Group, random: () => number) {
     )
     pipe.rotation.z = Math.PI / 2
     if (!alongX) pipe.rotation.y = Math.PI / 2
-    const y = CEILING - 0.12 - random() * 0.15
+    const y = walls && random() < 0.6 ? 1.95 + random() * 0.5 : CEILING - 0.12 - random() * 0.15
     pipe.position.set(alongX ? MAP_SIZE / 2 : lane, y, alongX ? lane : MAP_SIZE / 2)
     group.add(pipe)
   }
