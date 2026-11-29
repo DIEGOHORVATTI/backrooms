@@ -65,31 +65,41 @@ export function addFloorAndCeiling(
   if (ground.water) plane(water, 0.14, -Math.PI / 2)
 }
 
-export function addFixtures(group: THREE.Group, fixtures: Fixture[], light: number) {
+export type FixtureStyle = 'troffer' | 'bulb'
+
+export function addFixtures(
+  group: THREE.Group,
+  fixtures: Fixture[],
+  light: number,
+  style: FixtureStyle = 'troffer',
+) {
   const items = fixtures.map((f) => [f.x, f.z, f] as const)
   const lit = new THREE.Color(light).multiplyScalar(3)
   const dead = new THREE.Color(0.25, 0.24, 0.2)
+  const bulb = style === 'bulb'
   instancedChunks(
     group,
-    new THREE.BoxGeometry(1.2, 0.04, 0.6),
+    bulb ? new THREE.SphereGeometry(0.11, 12, 8) : new THREE.BoxGeometry(1.2, 0.04, 0.6),
     fixtureMaterials.lamp,
     items,
     (m, i, [x, z, f]) => {
-      at(m, i, x, CEILING - 0.03, z)
+      at(m, i, x, bulb ? CEILING - 0.45 : CEILING - 0.03, z)
       m.setColorAt(i, f.on ? lit : dead)
     },
   )
   instancedChunks(
     group,
-    new THREE.BoxGeometry(1.32, 0.03, 0.72),
+    bulb
+      ? new THREE.CylinderGeometry(0.008, 0.008, 0.34, 4)
+      : new THREE.BoxGeometry(1.32, 0.03, 0.72),
     fixtureMaterials.frame,
     items,
-    (m, i, [x, z]) => at(m, i, x, CEILING - 0.012, z),
+    (m, i, [x, z]) => at(m, i, x, bulb ? CEILING - 0.17 : CEILING - 0.012, z),
   )
   const glowing = items.filter(([, , f]) => f.on)
   instancedChunks(
     group,
-    new THREE.PlaneGeometry(2.6, 2.0),
+    bulb ? new THREE.PlaneGeometry(1.6, 1.6) : new THREE.PlaneGeometry(2.6, 2.0),
     fixtureMaterials.glow,
     glowing,
     (m, i, [x, z]) => atFacingDown(m, i, x, CEILING - 0.06, z),
@@ -97,6 +107,10 @@ export function addFixtures(group: THREE.Group, fixtures: Fixture[], light: numb
 }
 
 export function addHills(group: THREE.Group, size: number, random: () => number) {
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(size * 2.2, 48), hillMaterial)
+  ground.rotation.x = -Math.PI / 2
+  ground.position.set(size / 2, -0.03, size / 2)
+  group.add(ground)
   const geo = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2)
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * Math.PI * 2 + random() * 0.2

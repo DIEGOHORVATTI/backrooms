@@ -1,5 +1,6 @@
 import type { SoundProfile } from '../audio/ambience'
 import type { PropSet } from './props/sets'
+import type { FixtureStyle } from './shell'
 import {
   type SurfaceSet,
   carpetedSurfaces,
@@ -21,6 +22,8 @@ export type Theme = {
   props: PropSet | null
   water: boolean
   outdoor: boolean
+  pipes: boolean
+  fixture: FixtureStyle
   sound: SoundProfile
   surfaces: () => SurfaceSet
 }
@@ -37,6 +40,8 @@ export const THEMES = {
     props: 'lobby',
     water: false,
     outdoor: false,
+    pipes: false,
+    fixture: 'troffer',
     sound: {
       floor: 'carpet',
       hum: 0.035,
@@ -61,6 +66,8 @@ export const THEMES = {
     props: 'storage',
     water: false,
     outdoor: false,
+    pipes: true,
+    fixture: 'troffer',
     sound: {
       floor: 'concrete',
       hum: 0.02,
@@ -85,6 +92,8 @@ export const THEMES = {
     props: 'abandoned',
     water: false,
     outdoor: false,
+    pipes: false,
+    fixture: 'troffer',
     sound: {
       floor: 'carpet',
       hum: 0.03,
@@ -109,6 +118,8 @@ export const THEMES = {
     props: 'meadow',
     water: false,
     outdoor: true,
+    pipes: false,
+    fixture: 'troffer',
     sound: {
       floor: 'grass',
       hum: 0,
@@ -133,6 +144,8 @@ export const THEMES = {
     props: null,
     water: true,
     outdoor: false,
+    pipes: false,
+    fixture: 'troffer',
     sound: {
       floor: 'water',
       hum: 0.015,
@@ -157,6 +170,8 @@ export const THEMES = {
     props: null,
     water: false,
     outdoor: false,
+    pipes: false,
+    fixture: 'troffer',
     sound: {
       floor: 'carpet',
       hum: 0.05,
@@ -186,6 +201,8 @@ export const THEMES = {
     props: 'hotel',
     water: false,
     outdoor: false,
+    pipes: false,
+    fixture: 'bulb',
     sound: {
       floor: 'carpet',
       hum: 0.025,

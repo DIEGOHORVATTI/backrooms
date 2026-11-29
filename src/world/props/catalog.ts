@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { blackWindow, exitSign, puddle } from '../decor'
 
 type Spec = { folder: 'props' | 'home'; height: number; yaw?: number }
 
@@ -21,9 +22,16 @@ const CATALOG = {
   rack: { folder: 'home', height: 2.0 },
   house: { folder: 'home', height: 4.5 },
   car: { folder: 'home', height: 1.5 },
+  portrait: { folder: 'home', height: 0.6 },
+  frame: { folder: 'home', height: 0.55, yaw: -Math.PI / 2 },
+  chandelier: { folder: 'home', height: 1.0 },
+  sconce: { folder: 'home', height: 0.45, yaw: Math.PI / 2 },
+  watertower: { folder: 'home', height: 7 },
 } satisfies Record<string, Spec>
 
-export type Item = keyof typeof CATALOG
+const BUILT = { window: blackWindow, exit: exitSign, puddle }
+
+export type Item = keyof typeof CATALOG | keyof typeof BUILT
 
 const models = new Map<Item, THREE.Group>()
 
@@ -52,5 +60,6 @@ export async function loadProps() {
 }
 
 export function instance(name: Item) {
+  if (name in BUILT) return BUILT[name as keyof typeof BUILT]()
   return (models.get(name) as THREE.Group).clone()
 }

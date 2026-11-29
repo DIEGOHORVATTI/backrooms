@@ -1,3 +1,4 @@
+import { CEILING } from '../../config'
 import type { Item } from './catalog'
 
 export type Vignette =
@@ -18,6 +19,11 @@ export type Vignette =
   | 'cabinet'
   | 'racks'
   | 'terminal'
+  | 'portraits'
+  | 'chandelier'
+  | 'windows'
+  | 'puddles'
+  | 'exitSigns'
 
 export const WALL_VIGNETTES = new Set<Vignette>([
   'crts',
@@ -35,6 +41,9 @@ export const WALL_VIGNETTES = new Set<Vignette>([
   'cabinet',
   'racks',
   'terminal',
+  'portraits',
+  'windows',
+  'exitSigns',
 ])
 
 export type Placer = {
@@ -123,6 +132,30 @@ const PLACE: Record<Vignette, (p: Placer) => void> = {
     p.put('crt', x, 0.85, z, yaw + (p.random() - 0.5) * 0.3, 0)
     const [cx, cz] = p.byWall(1.4, (p.random() - 0.5) * 0.6)
     p.put('chair', cx, 0, cz, yaw + Math.PI + (p.random() - 0.5) * 0.6, 0.35)
+  },
+  portraits: (p) => {
+    const [x, z, yaw] = p.byWall(0.1, (p.random() - 0.5) * 0.6)
+    p.put(p.random() < 0.5 ? 'portrait' : 'frame', x, 1.2, z, yaw, 0)
+    for (const along of [-0.75, 0.75]) {
+      const [sx, sz] = p.byWall(0.12, along)
+      if (p.random() < 0.7) p.put('sconce', sx, 1.45, sz, yaw, 0)
+    }
+  },
+  chandelier: (p) => p.put('chandelier', p.x0, CEILING - 1.0, p.z0, p.random() * Math.PI, 0),
+  windows: (p) => {
+    for (const along of p.random() < 0.5 ? [0] : [-0.75, 0.75]) {
+      const [x, z, yaw] = p.byWall(0.09, along)
+      p.put('window', x, 1.55, z, yaw, 0)
+    }
+  },
+  puddles: (p) => {
+    const n = 1 + Math.floor(p.random() * 3)
+    for (let i = 0; i < n; i++)
+      p.put('puddle', p.x0 + p.jitter(), 0, p.z0 + p.jitter(), p.random() * Math.PI, 0)
+  },
+  exitSigns: (p) => {
+    const [x, z, yaw] = p.byWall(0.1, (p.random() - 0.5) * 1.2)
+    p.put('exit', x, 2.3, z, yaw, 0)
   },
 }
 

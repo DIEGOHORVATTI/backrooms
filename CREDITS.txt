@@ -69,3 +69,8 @@ home/vending: Old Caffee Vending Machine | by gorzi | CC Attribution | https://s
 home/house: Small Brick House | by jimbogies | CC Attribution | https://sketchfab.com/3d-models/small-brick-house-c9ef0a360eff405682015c8813eee41d
 home/car: Dirty Car - Cadillac 75 Sedan 1953 | by ROH3D | CC Attribution | https://sketchfab.com/3d-models/dirty-car-cadillac-75-sedan-1953-e08f2486cc0c49a7a2102561fb9b3377
 home/sofa: Vintage Sofa | by Jeremski | CC Attribution | https://sketchfab.com/3d-models/vintage-sofa-0ddbd945ebf5410da5fe7ae436784b18
+home/sconce: Candle Wall Lamp | by DanSilva | CC Attribution | https://sketchfab.com/3d-models/candle-wall-lamp-65cbbefb7774468e80ea4d815ce3cfd0
+home/chandelier: Chandelier | by Mikhail Kadilnikov | CC Attribution | https://sketchfab.com/3d-models/chandelier-7058eec02b434b9e8f3ffe3ec0f93083
+home/watertower: Water Tower | by Chamod1999 | CC Attribution | https://sketchfab.com/3d-models/water-tower-500cfe0cf4a74350bb49c5736b692339
+home/frame: Fancy Victorian Square Picture Frame | by Jamie McFarlane | CC Attribution | https://sketchfab.com/3d-models/fancy-victorian-square-picture-frame-772e7ca1bdc64a2ea537c2d191ab8918
+home/portrait: Old Portrait of Witch | by Anskar | CC Attribution | https://sketchfab.com/3d-models/old-portrait-of-witch-d794819d83594c4eb069ca31d4f214b4

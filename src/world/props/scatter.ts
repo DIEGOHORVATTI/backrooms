@@ -72,7 +72,7 @@ export function addTown(group: THREE.Group, size: number, random: () => number) 
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2 + random() * 0.3
     const r = size * (0.62 + random() * 0.12)
-    const item: Item = i % 3 === 2 ? 'car' : 'house'
+    const item: Item = i === 4 ? 'watertower' : i % 3 === 2 ? 'car' : 'house'
     const o = instance(item)
     o.position.set(center + Math.cos(a) * r, 0, center + Math.sin(a) * r)
     o.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)) + (random() - 0.5) * 0.6

@@ -12,8 +12,9 @@ export const SETS: Record<PropSet, Mix> = {
       ['crts', 1],
       ['row', 1],
       ['boxes', 1],
+      ['puddles', 1.5],
     ],
-    max: 14,
+    max: 16,
   },
   storage: {
     vignettes: [
@@ -23,16 +24,19 @@ export const SETS: Record<PropSet, Mix> = {
       ['infirmary', 1],
       ['sofa', 1],
       ['clothes', 0.5],
+      ['puddles', 2],
+      ['exitSigns', 1],
     ],
-    max: 26,
+    max: 32,
   },
   abandoned: {
     vignettes: [
       ['vending', 2],
       ['cooler', 2],
       ['chairs', 0.5],
+      ['windows', 3],
     ],
-    max: 10,
+    max: 18,
   },
   hotel: {
     vignettes: [
@@ -42,8 +46,10 @@ export const SETS: Record<PropSet, Mix> = {
       ['living', 2],
       ['bedroom', 1],
       ['tvset', 1],
+      ['portraits', 3],
+      ['chandelier', 1.5],
     ],
-    max: 28,
+    max: 36,
   },
   meadow: {
     vignettes: [

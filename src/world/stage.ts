@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { CELL, GRID, MAP_SIZE } from '../config'
 import { scene } from '../render/renderer'
 import { Collision } from './collision'
+import { addPipes, exitSign } from './decor'
 import { door, radio } from './door'
 import type { Fixture } from './lights'
 import { lightTheme } from './lights'
@@ -85,7 +86,7 @@ export function buildLevel(themeName: ThemeName) {
     addTown(group, MAP_SIZE, random)
   }
   const fixtures = theme.outdoor ? [] : ceilingFixtures(GRID, GRID, random, theme.lampsOn)
-  addFixtures(group, fixtures, theme.light)
+  addFixtures(group, fixtures, theme.light, theme.fixture)
   const collision = new Collision([
     ...segs.map(segmentBox),
     ...pillars.map(([x, z]) => pillarBox(x, z)),
@@ -96,6 +97,12 @@ export function buildLevel(themeName: ThemeName) {
   const exitDoor = door()
   exitDoor.position.set(exit.x, 0, exit.z)
   exitDoor.rotation.y = random() * Math.PI * 2
+  if (!theme.outdoor) {
+    const sign = exitSign()
+    sign.position.y = 2.3
+    exitDoor.add(sign)
+  }
+  if (theme.pipes) addPipes(group, random)
   const radioSpot = { x: exit.x + 0.9, z: exit.z + 0.4 }
   const box = radio()
   box.position.set(radioSpot.x, 0.1, radioSpot.z)
