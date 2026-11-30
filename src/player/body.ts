@@ -149,7 +149,13 @@ function poseLegs(b: Body['bones'], st: Pose, world: (v: THREE.Vector3) => THREE
   }
 }
 
-function poseArms(b: Body['bones'], st: Pose, world: (v: THREE.Vector3) => THREE.Vector3) {
+function poseArms(
+  b: Body['bones'],
+  st: Pose,
+  world: (v: THREE.Vector3) => THREE.Vector3,
+  sway: number,
+  breath: number,
+) {
   const { run, speed, sideways: mx, forward: mz } = st
   const toPocket = smooth(st.hold / POCKET_PHASE)
   const rise = smooth((st.hold - POCKET_PHASE) / (1 - POCKET_PHASE))
@@ -158,8 +164,9 @@ function poseArms(b: Body['bones'], st: Pose, world: (v: THREE.Vector3) => THREE
     ['Right', -1, Math.PI],
   ] as const) {
     const swing = -Math.sin(st.phase + offset) * (0.35 + 0.35 * run) * speed * Math.abs(mz)
-    const relaxedUp = dir(sx * (0.18 + 0.1 * Math.abs(mx) * speed), -1, swing)
-    const relaxedFore = dir(sx * 0.06, -1 + 0.7 * run, 0.3 + swing * 0.5 + 0.6 * run)
+    const open = sx * (0.18 + 0.1 * Math.abs(mx) * speed + 0.03 * breath)
+    const relaxedUp = dir(open + sway, -1, swing)
+    const relaxedFore = dir(sx * 0.06 + sway * 1.6, -1 + 0.7 * run, 0.3 + swing * 0.5 + 0.6 * run)
     if (side === 'Right' && st.hold < POCKET_PHASE) {
       vd.copy(relaxedUp).lerp(POCKET_UP, toPocket)
       ve.copy(relaxedFore).lerp(POCKET_FORE, toPocket)
@@ -201,15 +208,35 @@ const START_TURN = 0.9
 const TURN_SPEED = 4.5
 const turns = new WeakMap<
   Body,
-  { yaw: number; at: number; phase: number; turning: boolean; rate: number }
+  {
+    yaw: number
+    at: number
+    phase: number
+    turning: boolean
+    rate: number
+    look: number
+    sway: number
+  }
 >()
 
 function bodyYaw(body: Body, st: Pose) {
   const now = performance.now() / 1000
-  const turn = turns.get(body) ?? { yaw: st.yaw, at: now, phase: 0, turning: false, rate: 0 }
+  const turn = turns.get(body) ?? {
+    yaw: st.yaw,
+    at: now,
+    phase: 0,
+    turning: false,
+    rate: 0,
+    look: st.yaw,
+    sway: 0,
+  }
   turns.set(body, turn)
   const dt = Math.max(1e-3, Math.min(now - turn.at, 0.1))
   turn.at = now
+  const lookRate = wrapAngle(st.yaw - turn.look) / dt
+  turn.look = st.yaw
+  const lag = Math.max(-0.45, Math.min(0.45, -lookRate * 0.12))
+  turn.sway += (lag - turn.sway) * Math.min(1, dt * 5)
   const before = turn.yaw
   const diff = wrapAngle(st.yaw - turn.yaw)
   const standing = st.speed < 0.15 && st.hold < 0.3
@@ -255,14 +282,15 @@ export function poseBody(body: Body, st: Pose) {
   const world = (v: THREE.Vector3) => v.applyQuaternion(root.quaternion).normalize()
   const t = performance.now() / 1000
   const still = Math.max(0, 1 - st.speed * 2)
+  const breath = Math.sin(t * 1.6)
   const lean = dir(
     st.sideways * 0.25 * st.run + Math.sin(t * 0.45) * 0.035 * still,
     1,
-    st.forward * 0.3 * st.run + Math.sin(t * 1.7) * 0.025 * still,
+    st.forward * 0.3 * st.run + breath * 0.045 * (0.4 + 0.6 * still),
   )
   aim(bones.Spine, bones.Spine1, world(lean))
   turnHead(bones, wrapAngle(st.yaw - yaw))
   poseLegs(bones, stepping(st, turn.rate, turn.phase), world)
-  const rise = poseArms(bones, st, world)
+  const rise = poseArms(bones, st, world, turn.sway, breath)
   holdCamcorder(body, st.hold, rise)
 }

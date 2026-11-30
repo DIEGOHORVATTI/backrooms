@@ -73,14 +73,14 @@ function placeCamera(dt: number, speed: number, running: boolean, t: number) {
   const sway = Math.min(1, speed / 2)
   const bobY = Math.sin(player.stride * 2) * 0.035 * sway
   const bobX = Math.cos(player.stride) * 0.025 * sway
-  const breathing = Math.sin(t * 1.3) * 0.006
+  const breathing = Math.sin(t * 1.6) * 0.013
   camera.position.set(
     player.x + Math.cos(player.yaw) * bobX,
     EYE_HEIGHT + player.jumpY + bobY + breathing,
     player.z - Math.sin(player.yaw) * bobX,
   )
   camera.rotation.set(
-    player.pitch + breathing * 0.5,
+    player.pitch + breathing * 0.6,
     player.yaw,
     player.roll + Math.sin(player.stride) * 0.006,
   )
@@ -110,7 +110,9 @@ function breathe(speed: number, running: boolean, t: number) {
   const tired = player.stamina < STAMINA * 0.5
   level(
     'breath',
-    tired ? (1 - player.stamina / STAMINA) * 0.25 * (0.6 + 0.4 * Math.sin(t * 5)) : 0,
+    tired
+      ? (1 - player.stamina / STAMINA) * 0.25 * (0.6 + 0.4 * Math.sin(t * 5))
+      : 0.035 * Math.max(0, Math.sin(t * 1.6)) ** 2,
     0.1,
   )
   const wind =
