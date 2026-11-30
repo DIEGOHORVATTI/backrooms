@@ -28,6 +28,7 @@ const LOBBY_W = 3
 const LOBBY_D = 2
 const DOORS: { x: number; action: DoorAction; label: string }[] = [
   { x: CELL / 2 + 0.4, action: 'solo', label: 'SOZINHO' },
+  { x: (LOBBY_W * CELL) / 2, action: 'hunt', label: 'ESCONDE-ESCONDE' },
   { x: LOBBY_W * CELL - CELL / 2 - 0.4, action: 'invite', label: 'COM AMIGO' },
 ]
 

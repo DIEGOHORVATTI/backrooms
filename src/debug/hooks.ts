@@ -8,6 +8,7 @@ import { peekSpot } from '../entities/spots'
 import { aimAt } from '../entities/target'
 import { type EntityKind, LEVELS } from '../game/levels'
 import { session } from '../game/session'
+import { hunt, huntTag } from '../modes/hunt'
 import { net } from '../net/link'
 import { goLevel, useDoor } from '../game/flow'
 import { forcedMove } from '../player/input'
@@ -33,7 +34,15 @@ export function exposeTestHooks() {
     backrooms: {
       getState: () => ({
         mode: session.stage?.kind,
+        hunt: {
+          phase: hunt.phase,
+          seekers: [...hunt.seekers],
+          seeker: hunt.seekers.has(net.id),
+          disguise: player.disguise,
+          id: net.id,
+        },
         lvl: session.level,
+        seed: session.seed,
         state: session.status,
         camT: +player.cameraRaise.toFixed(2),
         camOn: player.cameraOn,
@@ -53,6 +62,8 @@ export function exposeTestHooks() {
       chase: () => chase(hunter()),
       hideAll: () => roster.forEach((e) => hide(e, 999)),
       door: (action: DoorAction) => useDoor(action),
+      disguise: (name: string) => (player.disguise = name),
+      tag: (who: string) => huntTag(who),
       jump: (n: number) => goLevel(n),
       loudness,
       sounds: () => [

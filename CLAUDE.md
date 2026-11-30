@@ -34,8 +34,13 @@ Durable Objects em `rooms.horvatti.com`): a porta "COM AMIGO" cria a sala e o li
   cada nível (vento em rajadas, água, tensão, coração, sons suspeitos aleatórios).
 - `src/net/`: multiplayer. `link.ts` é a conexão WebSocket com a sala (`?server=` troca o
   servidor, usado nos testes), `protocol.ts` as mensagens, `ghosts.ts` os outros jogadores na
-  tela e `coop.ts` a integração: o primeiro a entrar na sala (o servidor escolhe e troca se ele
-  sair) comanda os mobs e os níveis, os outros espelham; os mobs miram no jogador mais perto.
+  tela e `coop.ts` a integração: os mobs miram no jogador mais perto.
+- `src/modes/`: modos de jogo. `hunt.ts` é o esconde-esconde (porta ESCONDE-ESCONDE na sala inicial,
+  mapa menor cheio de móveis, quem está no mapa com o menor id comanda as rodadas, E vira objeto ou
+  pega; `?hunt=fast` encurta as rodadas para o teste).
+- Cada jogador viaja sozinho entre níveis; o mapa de cada nível sai do código da sala e o monstro é
+  comandado pelo jogador de menor id naquele nível. Todo nível tem a volta (giz no Nível 0, porta
+  ENTRADA nos outros).
 - `server/`: servidor de salas. `room.ts` (uma sala por código: repassa mensagens, escolhe o
   dono, até 8 jogadores, WebSocket com hibernação) e `lobby.ts` (lista de salas abertas em
   `/rooms`). Publicar com `bun run deploy:rooms` usando `CLOUDFLARE_API_TOKEN` e

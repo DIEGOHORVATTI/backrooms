@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import { scene } from '../render/renderer'
 import { clamp, damp, wrapAngle } from '../util/math'
 import type { Collision } from '../world/collision'
+import { type Item, instance } from '../world/props/catalog'
 import type { Pose } from './protocol'
 
 type Remote = {
@@ -17,6 +18,7 @@ type Remote = {
   foot: number
   gone: number
   glow: THREE.Sprite
+  prop: { name: string; obj: THREE.Object3D } | null
 }
 
 export const remotes = new Map<string, Remote>()
@@ -71,6 +73,7 @@ export function localPose(): Pose {
     suit: player.suit,
     lamp: player.nightShot && player.cameraOn,
     lift: player.jumpY,
+    prop: player.disguise ?? undefined,
   }
 }
 
@@ -82,6 +85,7 @@ export async function addRemote(id: string) {
     foot: 0,
     gone: 0,
     glow: new THREE.Sprite(glowMaterial),
+    prop: null,
   }
   r.glow.scale.setScalar(0.7)
   r.glow.visible = false
@@ -101,6 +105,7 @@ export function removeRemote(id: string) {
   const r = remotes.get(id)
   if (r?.body) scene.remove(r.body.root, r.body.camcorder)
   if (r) scene.remove(r.glow)
+  if (r?.prop) scene.remove(r.prop.obj)
   remotes.delete(id)
 }
 
@@ -111,12 +116,27 @@ export function setPose(id: string, pose: Pose) {
   r.pose = pose
 }
 
+function wearProp(r: Remote, name: string | undefined) {
+  if ((r.prop?.name ?? undefined) === name) return
+  if (r.prop) scene.remove(r.prop.obj)
+  r.prop = name ? { name, obj: instance(name as Item) } : null
+  if (r.prop) scene.add(r.prop.obj)
+}
+
+export function huntTargets(here: (p: Pose) => boolean) {
+  return [...remotes.entries()].flatMap(([id, r]) => {
+    const obj = r.prop?.obj ?? r.body?.root
+    return obj && alive(r, here) ? [{ id, obj }] : []
+  })
+}
+
 function showOne(r: Remote, here: (p: Pose) => boolean, dt: number) {
   const { body, pose, shown } = r
   if (!body) return
   const visible = alive(r, here)
-  body.root.visible = visible
-  r.glow.visible = visible && !!pose?.lamp
+  wearProp(r, visible ? pose?.prop : undefined)
+  body.root.visible = visible && !r.prop
+  r.glow.visible = visible && !!pose?.lamp && !r.prop
   if (!visible || !pose) {
     body.camcorder.visible = false
     return
@@ -132,19 +152,24 @@ function showOne(r: Remote, here: (p: Pose) => boolean, dt: number) {
   shown.speed += (pose.speed - shown.speed) * damp(6, dt)
   const amount = gaitAmount(shown.speed)
   shown.stride += dt * shown.speed * strideRate(amount, pose.run, pose.sideways, pose.forward)
-  poseBody(body, {
-    x: shown.x,
-    z: shown.z,
-    yaw: shown.yaw,
-    phase: shown.stride,
-    speed: amount,
-    run: pose.run,
-    sideways: pose.sideways,
-    forward: pose.forward,
-    hold: pose.raise,
-    lift: pose.lift,
-    back: 0,
-  })
+  if (r.prop) {
+    r.prop.obj.position.set(shown.x, pose.lift ?? 0, shown.z)
+    r.prop.obj.rotation.y = shown.yaw
+    body.camcorder.visible = false
+  } else
+    poseBody(body, {
+      x: shown.x,
+      z: shown.z,
+      yaw: shown.yaw,
+      phase: shown.stride,
+      speed: amount,
+      run: pose.run,
+      sideways: pose.sideways,
+      forward: pose.forward,
+      hold: pose.raise,
+      lift: pose.lift,
+      back: 0,
+    })
   if (r.glow.visible)
     r.glow.position.set(
       shown.x - Math.sin(shown.yaw) * 0.4,

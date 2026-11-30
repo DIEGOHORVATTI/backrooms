@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { huntAct, huntTick, leaveHunt, setupHunt } from './modes/hunt'
 import { updateAmbience } from './audio/ambience'
 import { level, startAudio } from './audio/audio'
 import { playRadio, spot, zap } from './audio/sfx'
@@ -36,6 +37,7 @@ import type { Stage } from './world/stage'
 
 const EXIT_REACH = 1
 const DOOR_REACH = 0.75
+const ENTRY_REACH = 0.45
 const WARDROBE_REACH = 0.9
 
 let body: Body | null = null
@@ -57,7 +59,8 @@ const ready = Promise.all([loadBody(scene), loadProps(), loadEntities(), setupCo
   },
 )
 
-bindInput(isPlaying, { toggleCamera, toggleNightShot })
+bindInput(isPlaying, { toggleCamera, toggleNightShot, act: huntAct })
+setupHunt()
 if (roomFromUrl()) byId('tapHint').textContent = 'toque para entrar na sala do amigo'
 exposeTestHooks()
 if (location.protocol === 'https:') navigator.serviceWorker?.register('sw.js')
@@ -99,7 +102,7 @@ function useWardrobe(stage: Stage) {
 function checkTriggers(stage: Stage) {
   useWardrobe(stage)
   if (stage.exit && near(stage.exit.x, stage.exit.z, EXIT_REACH)) return reachedExit()
-  if (stage.entry && near(stage.entry.x, stage.entry.z, DOOR_REACH)) return goBack()
+  if (stage.entry && near(stage.entry.x, stage.entry.z, ENTRY_REACH)) return goBack()
   const door = stage.doors.find((d) => near(d.x, d.z, DOOR_REACH))
   if (door) useDoor(door.action)
 }
@@ -140,6 +143,8 @@ function play(dt: number, t: number, stage: Stage, own: Body) {
   if (session.hunter && isPlaying() && runsEntities())
     think(session.hunter, stage, roster, dt, (e) => catchSomeone(e, target.remote))
   coopTick(dt)
+  if (stage.kind === 'hunt') huntTick(dt, own)
+  else leaveHunt(own)
   cullProps(stage.props, stage.collision, player.x, player.z, dt)
   const lights = updateLights(
     stage.fixtures,

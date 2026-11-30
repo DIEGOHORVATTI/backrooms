@@ -16,6 +16,7 @@ const GRAVITY = 13
 
 function move(dt: number, collision: Collision) {
   const input = readMove()
+  if (player.frozen) Object.assign(input, { forward: 0, strafe: 0, moving: false, jump: false })
   const running = input.run && input.moving && player.stamina > 0.1
   player.stamina = clamp(player.stamina + (running ? -dt : dt * 0.6), 0, STAMINA)
   const speed = running ? RUN_SPEED * (input.forward < -0.2 ? BACKWARD_RUN : 1) : WALK_SPEED

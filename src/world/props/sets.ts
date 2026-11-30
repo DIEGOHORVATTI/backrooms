@@ -1,6 +1,6 @@
 import type { Vignette } from './vignettes'
 
-export type PropSet = 'lobby' | 'storage' | 'abandoned' | 'hotel' | 'meadow' | 'library'
+export type PropSet = 'lobby' | 'storage' | 'abandoned' | 'hotel' | 'meadow' | 'library' | 'hunt'
 
 type Mix = { vignettes: [Vignette, number][]; max: number }
 
@@ -59,6 +59,23 @@ export const SETS: Record<PropSet, Mix> = {
       ['portraits', 1],
     ],
     max: 48,
+  },
+  hunt: {
+    vignettes: [
+      ['chairs', 2],
+      ['boxes', 2],
+      ['crts', 1],
+      ['clothes', 1],
+      ['cooler', 1],
+      ['vending', 1],
+      ['sofa', 1],
+      ['living', 1.5],
+      ['shelf', 1],
+      ['cabinet', 1],
+      ['tvset', 1],
+      ['racks', 1],
+    ],
+    max: 60,
   },
   meadow: {
     vignettes: [

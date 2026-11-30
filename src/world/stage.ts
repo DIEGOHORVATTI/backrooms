@@ -13,15 +13,16 @@ import { type Plan, canMove, farthestCell, office, rng, wallsAround } from './of
 import { addTown, scatter } from './props/scatter'
 import { skySmiles } from './skySmiles'
 import { addFixtures, addFloorAndCeiling, addHills, addPillars, addWalls } from './shell'
+import type { PropSet } from './props/sets'
 import { THEMES, type ThemeName, surfacesOf } from './themes'
 import { pillarBox, planSegments, segmentBox } from './walls'
 
 export type Point = { x: number; z: number }
-export type DoorAction = 'solo' | 'invite'
+export type DoorAction = 'solo' | 'invite' | 'hunt'
 export type LobbyDoor = Point & { action: DoorAction }
 
 export type Stage = {
-  kind: 'lobby' | 'level'
+  kind: 'lobby' | 'level' | 'hunt'
   group: THREE.Group
   props: THREE.Group
   plan: Plan
@@ -95,11 +96,18 @@ function entryWay(way: 'chalk' | 'door', random: () => number) {
   return back
 }
 
-export function buildLevel(themeName: ThemeName, seed: number, way: 'chalk' | 'door') {
+type LevelOptions = { size?: number; props?: PropSet; hunt?: boolean }
+
+export function buildLevel(
+  themeName: ThemeName,
+  seed: number,
+  way: 'chalk' | 'door',
+  { size = GRID, props: propSet, hunt = false }: LevelOptions = {},
+) {
   const random = rng(seed)
   const theme = applyAtmosphere(themeName)
   const surfaces = surfacesOf(themeName)
-  const plan = office(GRID, GRID, random)
+  const plan = office(size, size, random)
   const group = new THREE.Group()
   const segs = planSegments(plan)
   const pillars = plan.pillars.map(([vx, vy]): [number, number] => [vx * CELL, vy * CELL])
@@ -114,14 +122,14 @@ export function buildLevel(themeName: ThemeName, seed: number, way: 'chalk' | 'd
     : null
   addWalls(group, surfaces, segs)
   addPillars(group, surfaces, pillars)
-  addFloorAndCeiling(group, surfaces, MAP_SIZE, MAP_SIZE, theme, feature?.holes)
+  addFloorAndCeiling(group, surfaces, size * CELL, size * CELL, theme, feature?.holes)
   if (feature) group.add(feature.group)
   const sky = theme.outdoor ? skySmiles(group, random) : null
   if (theme.outdoor) {
     addHills(group, MAP_SIZE, random)
     addTown(group, MAP_SIZE, random)
   }
-  const fixtures = theme.outdoor ? [] : ceilingFixtures(GRID, GRID, random, theme.lampsOn)
+  const fixtures = theme.outdoor ? [] : ceilingFixtures(size, size, random, theme.lampsOn)
   addFixtures(group, fixtures, theme.light, theme.fixture)
   const collision = new Collision([
     ...segs.map(segmentBox),
@@ -151,15 +159,18 @@ export function buildLevel(themeName: ThemeName, seed: number, way: 'chalk' | 'd
   const box = radio()
   box.position.set(radioSpot.x, 0.1, radioSpot.z)
   box.rotation.y = 0.6
-  group.add(exitDoor, box)
+  if (!hunt) group.add(exitDoor, box)
 
   const props = new THREE.Group()
   group.add(props)
-  if (theme.props)
+  const set = propSet ?? theme.props
+  if (set)
     collision.props = scatter(props, {
       random,
-      set: theme.props,
+      set,
       skip: (cx, cz) =>
+        cx >= size ||
+        cz >= size ||
         cx + cz < 2 ||
         (cx === ex && cz === ez) ||
         !!feature?.cells.some(([fx, fz]) => fx === cx && fz === cz),
@@ -169,16 +180,16 @@ export function buildLevel(themeName: ThemeName, seed: number, way: 'chalk' | 'd
 
   const yaw = canMove(plan, 0, 0, 1, 0) ? -Math.PI / 2 : Math.PI
   return mount({
-    kind: 'level',
+    kind: hunt ? 'hunt' : 'level',
     group,
     props,
     plan,
     collision,
     fixtures,
-    exit,
-    entry: { x: CELL / 2, z: 0.35 },
+    exit: hunt ? null : exit,
+    entry: { x: CELL / 2, z: 0.3 },
     arrival,
-    radio: radioSpot,
+    radio: hunt ? null : radioSpot,
     doors: [],
     start: { x: CELL / 2, z: CELL / 2, yaw },
     featureCells: feature?.cells,

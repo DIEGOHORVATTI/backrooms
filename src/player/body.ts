@@ -141,8 +141,13 @@ function poseLegs(b: Body['bones'], st: Pose, world: (v: THREE.Vector3) => THREE
     const stance = 0.07 + 0.06 * Math.abs(mx) * speed
     const thighX = ownSide(sx * stance + mx * swing * 0.7, 0.04)
     const shinX = ownSide(mx * swing * 0.5, -0.02)
-    const up = dir(thighX, -1, mz * swing + lift * 0.25).normalize()
-    const low = dir(shinX, -1, mz * swing * 0.8 - lift * Math.max(Math.abs(mz), 0.35)).normalize()
+    const tuck = smooth((st.lift ?? 0) * 3)
+    const up = dir(thighX, -1, mz * swing + lift * 0.25)
+      .lerp(dir(sx * 0.12, -0.55, 0.8), tuck)
+      .normalize()
+    const low = dir(shinX, -1, mz * swing * 0.8 - lift * Math.max(Math.abs(mz), 0.35))
+      .lerp(dir(0, -1, -0.5), tuck)
+      .normalize()
     aim(b[`${side}UpLeg`], b[`${side}Leg`], world(up))
     aim(b[`${side}Leg`], b[`${side}Foot`], world(low))
     aim(b[`${side}Foot`], b[`${side}ToeBase`], world(dir(0, -0.45, 1)))
@@ -178,6 +183,9 @@ function poseArms(
       vd.copy(relaxedUp)
       ve.copy(relaxedFore)
     }
+    const air = smooth((st.lift ?? 0) * 3) * (1 - rise)
+    vd.lerp(dir(sx * 0.6, -0.15, 0.25), air)
+    ve.lerp(dir(sx * 0.35, 0.05, 0.7), air)
     aim(b[`${side}Arm`], b[`${side}ForeArm`], world(vd.normalize()))
     aim(b[`${side}ForeArm`], b[`${side}Hand`], world(ve.normalize()))
   }

@@ -31,7 +31,7 @@ const STATUS_TEXT = {
 
 const here = (p: Pose) => p.mode === session.stage?.kind && p.lvl === session.level
 
-function runner() {
+export function runner() {
   const ids = ghosts.remotesHere(here).map((r) => r.id)
   return ids.reduce((a, b) => (b < a ? b : a), net.id)
 }

@@ -20,6 +20,7 @@ export const forcedMove = { forward: 0, strafe: 0 }
 export type Actions = {
   toggleCamera: () => void
   toggleNightShot: () => void
+  act: () => void
 }
 
 export const lockPointer = () => {
@@ -90,6 +91,7 @@ export function bindInput(isPlaying: () => boolean, actions: Actions) {
     if (!isPlaying() || e.repeat) return
     if (e.code === 'KeyF') actions.toggleNightShot()
     if (e.code === 'KeyC') actions.toggleCamera()
+    if (e.code === 'KeyE') actions.act()
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   renderer.domElement.addEventListener('click', () => isPlaying() && lockPointer())
@@ -114,6 +116,7 @@ export function bindInput(isPlaying: () => boolean, actions: Actions) {
   })
   bindButton('bNv', actions.toggleNightShot)
   bindButton('bCam', actions.toggleCamera)
+  bindButton('bAct', actions.act)
 }
 
 export function stopRunning() {

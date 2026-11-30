@@ -60,19 +60,31 @@ export function enterLobby(back = false) {
   start(buildLobby(), back)
 }
 
+function travel(title: string, build: () => Stage, back = false) {
+  session.status = 'loading'
+  post.uniforms.shock.value = 1
+  noClip()
+  byId('lvlName').querySelector('h2')?.replaceChildren(title)
+  showScreen('lvlName')
+  setTimeout(() => {
+    start(build(), back)
+    session.portalShock = 0.6
+  }, LEVEL_CARD_MS)
+}
+
 export function goLevel(n: number, back = false) {
   const seed = flowHooks.seed(n)
   session.seed = seed
   session.level = n
-  session.status = 'loading'
-  post.uniforms.shock.value = 1
-  noClip()
-  byId('lvlName').querySelector('h2')?.replaceChildren(LEVELS[n].name)
-  showScreen('lvlName')
-  setTimeout(() => {
-    start(buildLevel(LEVELS[n].theme, seed, n === 0 ? 'chalk' : 'door'), back)
-    session.portalShock = 0.6
-  }, LEVEL_CARD_MS)
+  travel(LEVELS[n].name, () => buildLevel(LEVELS[n].theme, seed, n === 0 ? 'chalk' : 'door'), back)
+}
+
+export function goHunt() {
+  session.level = 0
+  const seed = flowHooks.seed(1000)
+  travel('ESCONDE-ESCONDE', () =>
+    buildLevel('yellow', seed, 'chalk', { size: 9, props: 'hunt', hunt: true }),
+  )
 }
 
 const shareLabel = (text: string) =>
@@ -81,8 +93,9 @@ const shareLabel = (text: string) =>
 export function useDoor(action: DoorAction) {
   if (session.doorBusy) return
   session.doorBusy = true
-  if (action === 'solo') {
-    goLevel(0)
+  if (action !== 'invite') {
+    if (action === 'solo') goLevel(0)
+    else goHunt()
     session.doorBusy = false
     return
   }

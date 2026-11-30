@@ -418,3 +418,48 @@ body.viewfinder #cam {
 #toast.on {
   opacity: 1;
 }
+
+#bAct {
+  --size: 80px;
+  right: calc(env(safe-area-inset-right) + 128px);
+  bottom: calc(env(safe-area-inset-bottom) + 30px);
+  font-size: 12px;
+}
+#huntBar {
+  position: fixed;
+  top: max(64px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  max-width: calc(100vw - 32px);
+  padding: 8px 14px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--tape);
+  background: var(--glass);
+  display: none;
+  pointer-events: none;
+}
+#huntBar.on:not(:empty) {
+  display: block;
+}
+#huntBlind {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  background: #000;
+  color: var(--tape);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+#huntBlind.on {
+  display: flex;
+}
+#huntBlind .count {
+  font-size: 64px;
+  margin: 12px 0 0;
+}
