@@ -102,18 +102,26 @@ export function bindInput(isPlaying: () => boolean, actions: Actions) {
     turn(e.movementX * MOUSE_SENSITIVITY, e.movementY * MOUSE_SENSITIVITY)
   })
   const onTouch = (e: TouchEvent) => {
-    if (!isPlaying() || (e.target as HTMLElement).classList?.contains('tbtn')) return
+    const ends = e.type === 'touchend' || e.type === 'touchcancel'
+    if (ends) for (const t of e.changedTouches) onTouchEnd(t)
+    if (ends || !isPlaying() || (e.target as HTMLElement).classList?.contains('tbtn')) return
     e.preventDefault()
-    const handle =
-      e.type === 'touchstart' ? onTouchStart : e.type === 'touchmove' ? onTouchMove : onTouchEnd
+    const handle = e.type === 'touchstart' ? onTouchStart : onTouchMove
     for (const t of e.changedTouches) handle(t)
   }
   for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const)
     window.addEventListener(ev, onTouch, { passive: false })
-  bindButton('bRun', () => {
-    runButton = !runButton
-    byId('bRun').classList.toggle('active', runButton)
-  })
+  const run = byId('bRun')
+  const hold = (on: boolean) => (e: Event) => {
+    e.preventDefault()
+    runButton = on
+    run.classList.toggle('active', on)
+  }
+  run.addEventListener('touchstart', hold(true), { passive: false })
+  for (const ev of ['touchend', 'touchcancel'] as const)
+    run.addEventListener(ev, hold(false), { passive: false })
+  window.addEventListener('blur', releaseAll)
+  document.addEventListener('visibilitychange', releaseAll)
   bindButton('bNv', actions.toggleNightShot)
   bindButton('bCam', actions.toggleCamera)
   bindButton('bAct', actions.act)
@@ -122,6 +130,13 @@ export function bindInput(isPlaying: () => boolean, actions: Actions) {
 export function stopRunning() {
   runButton = false
   byId('bRun').classList.remove('active')
+}
+
+export function releaseAll() {
+  keys.clear()
+  for (const id of [stick.id, lookTouch.id])
+    if (id !== null) onTouchEnd({ identifier: id } as Touch)
+  stopRunning()
 }
 
 export function readMove() {
@@ -136,7 +151,6 @@ export function readMove() {
     forward /= mag
     strafe /= mag
   }
-  if (runButton && mag <= 0.2) stopRunning()
   const jump = jumpPressed
   jumpPressed = false
   return {
