@@ -64,7 +64,7 @@ Durable Objects em `rooms.horvatti.com`): a porta "COM AMIGO" cria a sala e o li
   carregador é `render/gltf.ts`) antes de entrar em `assets/` e registrar o autor em `CREDITS.txt` e na tela final do `index.html`.
 - Tokens do Sketchfab e do OpenRouter ficam em `../.env`. Nunca imprimir.
 - Publicado em https://backrooms.horvatti.com (projeto Vercel `backrooms`, sem ligação com o
-  Git: nenhum push faz deploy). Publicar de novo com `bun run deploy`, só quando o Diego
+  Git: `git.deploymentEnabled: false` no `vercel.json`, nenhum push faz deploy). Publicar de novo com `bun run deploy`, só quando o Diego
   pedir. Sobe só o que `.vercelignore` libera (página, `dist/`, `assets/`), já compilado.
 - Nada de arte com direito autoral de terceiros (ex.: quadros do Beksiński), mesmo que o
   modelo esteja como CC-BY no Sketchfab: o repositório é público.
