@@ -1,6 +1,7 @@
 import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { gltfLoader } from '../render/gltf'
 import * as THREE from 'three'
+import { wrapAngle } from '../util/math'
 
 const HEIGHT = 1.78
 const LEG = HEIGHT * 0.46
@@ -185,10 +186,34 @@ function holdCamcorder(body: Body, hold: number, rise: number) {
   body.camcorder.rotateX(-1.3 * (1 - rise))
 }
 
+const NECK_LIMIT = 1.0
+const turns = new WeakMap<Body, { yaw: number; at: number }>()
+
+function bodyYaw(body: Body, st: Pose) {
+  const now = performance.now() / 1000
+  const turn = turns.get(body) ?? { yaw: st.yaw, at: now }
+  turns.set(body, turn)
+  const dt = Math.min(now - turn.at, 0.1)
+  turn.at = now
+  const diff = wrapAngle(st.yaw - turn.yaw)
+  const standing = st.speed < 0.15 && st.hold < 0.3
+  turn.yaw += standing ? diff * Math.min(1, dt * 0.6) : diff * Math.min(1, dt * 10)
+  const left = wrapAngle(st.yaw - turn.yaw)
+  if (Math.abs(left) > NECK_LIMIT) turn.yaw += left - Math.sign(left) * NECK_LIMIT
+  return turn.yaw
+}
+
+function turnHead(bones: Body['bones'], neck: number) {
+  if (Math.abs(neck) < 1e-3) return
+  if (bones.Neck) rotateInWorld(bones.Neck, q.setFromAxisAngle(vb.set(0, 1, 0), neck * 0.4))
+  if (bones.Head) rotateInWorld(bones.Head, q.setFromAxisAngle(vb.set(0, 1, 0), neck * 0.6))
+}
+
 export function poseBody(body: Body, st: Pose) {
   const { root, bones } = body
+  const yaw = bodyYaw(body, st)
   root.position.set(st.x + Math.sin(st.yaw) * st.back, 0, st.z + Math.cos(st.yaw) * st.back)
-  root.rotation.y = st.yaw + Math.PI
+  root.rotation.y = yaw + Math.PI
   for (const b of Object.values(bones)) b.quaternion.copy(b.userData.bind)
   root.updateMatrixWorld(true)
   const world = (v: THREE.Vector3) => v.applyQuaternion(root.quaternion).normalize()
@@ -200,6 +225,7 @@ export function poseBody(body: Body, st: Pose) {
     st.forward * 0.3 * st.run + Math.sin(t * 1.7) * 0.025 * still,
   )
   aim(bones.Spine, bones.Spine1, world(lean))
+  turnHead(bones, wrapAngle(st.yaw - yaw))
   poseLegs(bones, st, world)
   const rise = poseArms(bones, st, world)
   holdCamcorder(body, st.hold, rise)
