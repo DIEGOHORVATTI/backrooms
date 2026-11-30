@@ -29,6 +29,10 @@ const state = (p: Page) =>
   p.evaluate('window.backrooms.getState()') as Promise<State & { ents: Ent[] }>
 const until = (p: Page, code: string, timeout = 60000) => p.waitForFunction(code, { timeout })
 
+const inLevel = (lvl: number) =>
+  `window.backrooms.getState().mode === 'level' && window.backrooms.getState().lvl === ${lvl} && window.backrooms.getState().state === 'play'`
+const toExit = `(() => { const G = window.backrooms; G.hideAll(); const e = G.getState().exit; G.teleport(e.x, e.z) })()`
+
 async function coop(host: Page, guest: Page) {
   await host.goto(`http://127.0.0.1:${PORT}/?${ROOMS}`)
   await host.click('#title')
@@ -42,10 +46,6 @@ async function coop(host: Page, guest: Page) {
   await guest.click('#title')
   await until(guest, `window.backrooms.coop().status === 'connected'`)
   await until(host, `window.backrooms.coop().status === 'connected'`, 30000)
-
-  const inLevel = (lvl: number) =>
-    `window.backrooms.getState().mode === 'level' && window.backrooms.getState().lvl === ${lvl} && window.backrooms.getState().state === 'play'`
-  const toExit = `(() => { const G = window.backrooms; G.hideAll(); const e = G.getState().exit; G.teleport(e.x, e.z) })()`
 
   await run(guest, `window.backrooms.door('solo')`)
   await until(guest, inLevel(0))
