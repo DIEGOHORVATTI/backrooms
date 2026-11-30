@@ -1,0 +1,3 @@
+[submodule "opengame"]
+	path = opengame
+	url = https://github.com/nexu-io/opengame.git

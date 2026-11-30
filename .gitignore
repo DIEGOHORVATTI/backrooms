@@ -1,9 +1,8 @@
-node_modules/
-dist/
 .env
 .env.*
-.vercel
-.env*
 *.keystore
 *.jks
+*.password
+android-build/
+node_modules/
 .wrangler/
