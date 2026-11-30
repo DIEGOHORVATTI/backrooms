@@ -1,9 +1,10 @@
 import { setAmbience } from '../audio/ambience'
 import * as THREE from 'three'
-import { CELL, GRID, MAP_SIZE } from '../config'
+import { CELL, GRID, MAP_SIZE, WALL_THICKNESS } from '../config'
+import { chalkDoor } from './chalkDoor'
 import { scene } from '../render/renderer'
 import { Collision } from './collision'
-import { addPipes, exitSign } from './decor'
+import { addPipes, entrySign, exitSign } from './decor'
 import { FEATURES } from './features'
 import { door, radio } from './door'
 import type { Fixture } from './lights'
@@ -27,6 +28,8 @@ export type Stage = {
   collision: Collision
   fixtures: Fixture[]
   exit: Point | null
+  entry: Point | null
+  arrival: Point & { yaw: number }
   radio: Point | null
   doors: LobbyDoor[]
   wardrobe?: Point
@@ -77,7 +80,22 @@ export function ceilingFixtures(w: number, d: number, random: () => number, lamp
   return fixtures
 }
 
-export function buildLevel(themeName: ThemeName, seed: number) {
+function entryWay(way: 'chalk' | 'door', random: () => number) {
+  if (way === 'chalk') {
+    const drawing = chalkDoor('VOLTAR', random)
+    drawing.position.x = CELL / 2
+    drawing.position.z += WALL_THICKNESS / 2
+    return drawing
+  }
+  const back = door()
+  back.position.set(CELL / 2, 0, WALL_THICKNESS / 2 + 0.08)
+  const sign = entrySign()
+  sign.position.y = 2.3
+  back.add(sign)
+  return back
+}
+
+export function buildLevel(themeName: ThemeName, seed: number, way: 'chalk' | 'door') {
   const random = rng(seed)
   const theme = applyAtmosphere(themeName)
   const surfaces = surfacesOf(themeName)
@@ -119,6 +137,15 @@ export function buildLevel(themeName: ThemeName, seed: number) {
     sign.position.y = 2.3
     exitDoor.add(sign)
   }
+  group.add(entryWay(way, random))
+  const turn = exitDoor.rotation.y
+  const front = [Math.sin(turn), Math.cos(turn)]
+  const side = collision.blocked(exit.x + front[0] * 1.4, exit.z + front[1] * 1.4) ? -1 : 1
+  const arrival = {
+    x: exit.x + front[0] * 1.4 * side,
+    z: exit.z + front[1] * 1.4 * side,
+    yaw: Math.atan2(-front[0] * side, -front[1] * side),
+  }
   if (theme.pipes) addPipes(group, random, theme.pipes)
   const radioSpot = { x: exit.x + 0.9, z: exit.z + 0.4 }
   const box = radio()
@@ -149,6 +176,8 @@ export function buildLevel(themeName: ThemeName, seed: number) {
     collision,
     fixtures,
     exit,
+    entry: { x: CELL / 2, z: 0.35 },
+    arrival,
     radio: radioSpot,
     doors: [],
     start: { x: CELL / 2, z: CELL / 2, yaw },

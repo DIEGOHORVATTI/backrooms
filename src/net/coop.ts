@@ -1,24 +1,15 @@
 import { emitter, placeAt } from '../audio/audio'
-import { VOICES } from '../audio/voices'
 import { chase } from '../entities/brain'
 import { roster } from '../entities/roster'
 import { aimAt } from '../entities/target'
 import type { Entity } from '../entities/types'
-import {
-  advance,
-  caught,
-  closeInvite,
-  enterLobby,
-  finish,
-  flowHooks,
-  goLevel,
-  waitForOthers,
-} from '../game/flow'
+import { caught, closeInvite, flowHooks } from '../game/flow'
 import { session } from '../game/session'
 import { player } from '../player/state'
 import { byId, toast } from '../ui/dom'
 import { clamp, damp, wrapAngle } from '../util/math'
 import type { Collision } from '../world/collision'
+import { setDoorLabel } from '../world/lobby'
 import * as ghosts from './ghosts'
 import { connected, enterRoom, net, newRoom, on, onPeer, onStatus, roomFromUrl, send } from './link'
 import type { HunterSnapshot, Pose } from './protocol'
@@ -26,12 +17,7 @@ import type { HunterSnapshot, Pose } from './protocol'
 const SEND_EVERY = 1 / 15
 
 let mirror: HunterSnapshot | null = null
-const arrived = new Set<string>()
 let sendIn = 0
-
-const isHost = () => net.role === 'host' && connected()
-const isGuest = () => net.role === 'guest' && connected()
-export const runsEntities = () => net.role !== 'guest' || !connected()
 
 const STATUS_TEXT = {
   off: '',
@@ -45,27 +31,23 @@ const STATUS_TEXT = {
 
 const here = (p: Pose) => p.mode === session.stage?.kind && p.lvl === session.level
 
-function syncCurrentPlace() {
-  if (session.stage?.kind === 'level') send({ t: 'level', n: session.level, seed: session.seed })
-  else send({ t: 'lobby' })
+function runner() {
+  const ids = ghosts.remotesHere(here).map((r) => r.id)
+  return ids.reduce((a, b) => (b < a ? b : a), net.id)
 }
 
-const playersLeft = (n: number) => (n === 1 ? 'Falta 1 jogador' : `Faltam ${n} jogadores`)
+export const runsEntities = () => !connected() || runner() === net.id
 
-function showLeft(left: number) {
-  if (session.status === 'waiting')
-    byId('waitLeft').textContent = `${playersLeft(left)} achar a porta...`
-  else toast(`Alguém achou a saída! ${playersLeft(left)}.`)
+function hash(text: string) {
+  let h = 2166136261
+  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  return h >>> 0
 }
 
-function tallyExit() {
-  const left = [net.id, ...net.peers].filter((id) => !arrived.has(id)).length
-  if (left === 0) {
-    arrived.clear()
-    return advance()
-  }
-  send({ t: 'waiting', left })
-  showLeft(left)
+function relabelLobby() {
+  const group = connected() ? net.peers.size + 1 : 1
+  setDoorLabel('solo', group > 1 ? `EM GRUPO (${group})` : 'SOZINHO')
+  setDoorLabel('invite', group > 1 ? 'CHAMAR MAIS' : 'COM AMIGO')
 }
 
 function snapshot(e: Entity | null): HunterSnapshot | null {
@@ -87,8 +69,7 @@ function snapshot(e: Entity | null): HunterSnapshot | null {
 function applyHunter(h: HunterSnapshot | null) {
   if (!h) return
   const e = roster.find((r) => r.kind === h.kind)
-  if (!e) return
-  session.hunter = e
+  if (!e || e !== session.hunter) return
   if (!e.obj.visible && h.visible) Object.assign(e, { x: h.x, z: h.z })
   e.state = h.state
   e.obj.visible = h.visible
@@ -102,59 +83,14 @@ function applyHunter(h: HunterSnapshot | null) {
 
 function wireMessages() {
   on('pose', (m, from) => ghosts.setPose(from, m.pose))
-  on('hunter', (m, from) => from === net.host && isGuest() && applyHunter(m.hunter))
-  on('voice', (m) => {
-    const e = session.hunter
-    if (e && isGuest()) VOICES[e.kind][m.cue](e.sound)
+  on('hunter', (m, from) => {
+    if (session.stage?.kind !== 'level' || m.lvl !== session.level) return
+    if (from === runner() && !runsEntities()) applyHunter(m.hunter)
   })
-  on('level', (m, from) => from === net.host && isGuest() && goLevel(m.n, m.seed))
-  on('lobby', (_, from) => {
-    if (from === net.host && isGuest() && session.stage?.kind !== 'lobby') enterLobby()
-  })
-  on('door', () => isHost() && session.stage?.kind === 'lobby' && goLevel(0))
-  on('exit', (_, from) => {
-    if (!isHost() || session.stage?.kind !== 'level') return
-    arrived.add(from)
-    tallyExit()
-  })
-  on('waiting', (m, from) => from === net.host && isGuest() && showLeft(m.left))
-  on('end', (_, from) => from === net.host && isGuest() && finish())
   on('caught', (m) => {
     if (m.who !== net.id) return ghosts.vanish(m.who)
     if (session.hunter && session.status === 'play') caught(session.hunter)
   })
-}
-
-function wireFlow() {
-  flowHooks.level = (n, seed) => {
-    arrived.clear()
-    if (isHost()) send({ t: 'level', n, seed })
-  }
-  flowHooks.lobby = () => {
-    arrived.clear()
-    if (isHost()) send({ t: 'lobby' })
-  }
-  flowHooks.end = () => isHost() && send({ t: 'end' })
-  flowHooks.door = () => {
-    if (!isGuest()) return false
-    send({ t: 'door' })
-    return true
-  }
-  flowHooks.exit = () => {
-    if (!connected()) return false
-    waitForOthers()
-    if (isGuest()) send({ t: 'exit' })
-    else {
-      arrived.add(net.id)
-      tallyExit()
-    }
-    return true
-  }
-  flowHooks.invite = () => {
-    const room = newRoom()
-    enterRoom(room)
-    return `${location.origin}${location.pathname}?room=${room}`
-  }
 }
 
 export function setupCoop() {
@@ -163,19 +99,21 @@ export function setupCoop() {
     byId('inviteStatus').textContent = text
     if (s === 'connected' && session.status === 'invite') setTimeout(closeInvite, 1200)
     if (net.role === 'guest' || s === 'lost' || s === 'full') toast(text)
+    relabelLobby()
   })
   onPeer((id, joined) => {
-    if (!joined) {
-      ghosts.removeRemote(id)
-      arrived.delete(id)
-      if (isHost() && session.status !== 'loading' && arrived.size) tallyExit()
-      return
-    }
-    void ghosts.addRemote(id)
-    if (net.role === 'host') syncCurrentPlace()
+    if (joined) void ghosts.addRemote(id)
+    else ghosts.removeRemote(id)
+    relabelLobby()
   })
   wireMessages()
-  wireFlow()
+  const solo = flowHooks.seed
+  flowHooks.seed = (n) => (net.room ? hash(`${net.room}:${n}`) : solo(n))
+  flowHooks.invite = () => {
+    const room = net.room && connected() ? net.room : newRoom()
+    if (room !== net.room || !connected()) enterRoom(room)
+    return `${location.origin}${location.pathname}?room=${room}`
+  }
 }
 
 export function joinIfInvited() {
@@ -231,7 +169,9 @@ function animateMirroredHunter(dt: number) {
 export function coopTick(dt: number) {
   if (!connected()) return
   ghosts.showRemotes(here, dt)
-  if (isGuest()) animateMirroredHunter(dt)
+  const runs = runsEntities()
+  if (!runs) animateMirroredHunter(dt)
+  else mirror = null
   if ((sendIn -= dt) > 0) return
   sendIn = SEND_EVERY
   send({
@@ -242,9 +182,10 @@ export function coopTick(dt: number) {
       mode: session.status === 'play' ? (session.stage?.kind ?? 'lobby') : session.status,
     },
   })
-  if (isHost()) send({ t: 'hunter', hunter: snapshot(session.hunter) })
+  if (runs && session.stage?.kind === 'level')
+    send({ t: 'hunter', lvl: session.level, hunter: snapshot(session.hunter) })
 }
 
 export function keepApart(collision: Collision) {
-  if (connected()) ghosts.keepApart(collision, here, net.id < net.host ? 1 : -1)
+  if (connected()) ghosts.keepApart(collision, here, hash(net.id) % 2 ? 1 : -1)
 }

@@ -16,6 +16,7 @@ export const net = {
   status: 'off' as Status,
   id: '',
   host: '',
+  room: '',
   peers: new Set<string>(),
 }
 
@@ -81,6 +82,7 @@ export function enterRoom(room: string) {
   socket?.close()
   for (const id of net.peers) peer(id, false)
   setStatus('connecting')
+  net.room = room
   const ws = new WebSocket(`${SERVER}/room/${room}`)
   socket = ws
   ws.addEventListener('message', (e) => {

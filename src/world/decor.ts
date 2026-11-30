@@ -18,26 +18,32 @@ const wet = new THREE.MeshStandardMaterial({
   depthWrite: false,
 })
 
-function exitTexture() {
+function signTexture(text: string, back: string, ink: string) {
   const c = document.createElement('canvas')
   c.width = 256
   c.height = 96
   const x = c.getContext('2d') as CanvasRenderingContext2D
-  x.fillStyle = '#0b6b2e'
+  x.fillStyle = back
   x.fillRect(0, 0, 256, 96)
-  x.fillStyle = '#d9ffe4'
-  x.font = 'bold 54px Arial, sans-serif'
+  x.fillStyle = ink
+  x.font = `bold ${text.length > 5 ? 44 : 54}px Arial, sans-serif`
   x.textAlign = 'center'
   x.textBaseline = 'middle'
-  x.fillText('SAÍDA', 128, 50)
+  x.fillText(text, 128, 50)
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   return t
 }
 
-export function exitSign() {
+export const entrySign = () => lightSign('ENTRADA', '#0b6b2e', '#d9ffe4')
+export const exitSign = () => lightSign('SAÍDA', '#8f1212', '#ffe0e0')
+
+function lightSign(text: string, back: string, ink: string) {
   const g = new THREE.Group()
-  const face = new THREE.MeshBasicMaterial({ map: exitTexture(), toneMapped: false })
+  const face = new THREE.MeshBasicMaterial({
+    map: signTexture(text, back, ink),
+    toneMapped: false,
+  })
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.06), [
     sash,
     sash,

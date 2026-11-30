@@ -33,14 +33,7 @@ export type HunterSnapshot = {
 
 export type Message =
   | { t: 'pose'; pose: Pose }
-  | { t: 'hunter'; hunter: HunterSnapshot | null }
-  | { t: 'voice'; cue: 'near' | 'chase' }
-  | { t: 'level'; n: number; seed: number }
-  | { t: 'lobby' }
-  | { t: 'door' }
-  | { t: 'exit' }
-  | { t: 'waiting'; left: number }
+  | { t: 'hunter'; lvl: number; hunter: HunterSnapshot | null }
   | { t: 'caught'; who: string }
-  | { t: 'end' }
 
 export type MessageOf<T extends Message['t']> = Extract<Message, { t: T }>

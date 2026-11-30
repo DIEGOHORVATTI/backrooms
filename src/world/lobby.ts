@@ -10,6 +10,20 @@ import { THEMES, surfacesOf } from './themes'
 import { roomSegments, segmentBox } from './walls'
 import { wardrobe } from './wardrobe'
 
+const CLOSET = { x: WALL_THICKNESS / 2 + 0.2, z: WALL_THICKNESS / 2 + 0.48 }
+const drawings = new Map<DoorAction, { mesh: THREE.Mesh; label: string }>()
+
+export function setDoorLabel(action: DoorAction, label: string) {
+  const old = drawings.get(action)
+  if (!old || old.label === label || !old.mesh.parent) return
+  const fresh = chalkDoor(label, Math.random)
+  fresh.position.copy(old.mesh.position)
+  old.mesh.parent.add(fresh)
+  old.mesh.removeFromParent()
+  ;(old.mesh.material as THREE.MeshStandardMaterial).map?.dispose()
+  drawings.set(action, { mesh: fresh, label })
+}
+
 const LOBBY_W = 3
 const LOBBY_D = 2
 const DOORS: { x: number; action: DoorAction; label: string }[] = [
@@ -36,9 +50,10 @@ export function buildLobby() {
     drawing.position.x = d.x
     drawing.position.z += WALL_THICKNESS / 2
     group.add(drawing)
+    drawings.set(d.action, { mesh: drawing, label: d.label })
   }
   const closet = wardrobe()
-  closet.position.set(WALL_THICKNESS / 2 + 0.3, 0, CELL)
+  closet.position.set(CLOSET.x, 0, CLOSET.z)
   closet.rotation.y = Math.PI / 2
   group.add(closet)
   if (!IS_TOUCH) {
@@ -63,13 +78,15 @@ export function buildLobby() {
     props,
     plan: office(GRID, GRID, rng(1)),
     collision: Object.assign(new Collision(segs.map(segmentBox)), {
-      props: [[0, CELL - 0.6, WALL_THICKNESS / 2 + 0.6, CELL + 0.6]],
+      props: [[0, 0, CLOSET.x + 0.3, CLOSET.z + 0.6]],
     }),
     fixtures,
     exit: null,
     radio: null,
     doors,
-    wardrobe: { x: WALL_THICKNESS / 2 + 1.0, z: CELL },
+    wardrobe: { x: CLOSET.x + 0.7, z: CLOSET.z },
+    entry: null,
+    arrival: { x: DOORS[0].x, z: 1.4, yaw: Math.PI },
     start: { x: 1.5 * CELL, z: LOBBY_D * CELL - 1.2, yaw: 0 },
     tick: () => {},
     leave: () => {},

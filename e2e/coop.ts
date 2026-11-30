@@ -43,15 +43,16 @@ async function coop(host: Page, guest: Page) {
   await until(guest, `window.backrooms.coop().status === 'connected'`)
   await until(host, `window.backrooms.coop().status === 'connected'`, 30000)
 
+  const inLevel = (lvl: number) =>
+    `window.backrooms.getState().mode === 'level' && window.backrooms.getState().lvl === ${lvl} && window.backrooms.getState().state === 'play'`
+  const toExit = `(() => { const G = window.backrooms; G.hideAll(); const e = G.getState().exit; G.teleport(e.x, e.z) })()`
+
   await run(guest, `window.backrooms.door('solo')`)
-  await until(
-    host,
-    `window.backrooms.getState().mode === 'level' && window.backrooms.getState().state === 'play'`,
-  )
-  await until(
-    guest,
-    `window.backrooms.getState().mode === 'level' && window.backrooms.getState().state === 'play'`,
-  )
+  await until(guest, inLevel(0))
+  await wait(1500)
+  assert.equal((await state(host)).mode, 'lobby', 'each player walks through doors alone')
+  await run(host, `window.backrooms.door('solo')`)
+  await until(host, inLevel(0))
   assert.deepEqual(
     (await state(host)).exit,
     (await state(guest)).exit,
@@ -60,39 +61,34 @@ async function coop(host: Page, guest: Page) {
 
   let seen: Ent | undefined
   for (let tries = 0; tries < 6 && !seen; tries++) {
-    await run(
-      host,
-      `(() => { const G = window.backrooms, s = G.getState(); G.monsterTo(s.px + 7, s.pz + 0.2) })()`,
-    )
+    for (const p of [host, guest])
+      await run(
+        p,
+        `(() => { const G = window.backrooms, s = G.getState(); G.monsterTo(s.px + 7, s.pz + 0.2) })()`,
+      )
     await wait(500)
-    seen = (await state(guest)).ents.find((e) => e.visible && e.state !== 'hidden')
+    const both = await Promise.all([state(host), state(guest)])
+    seen = both.every((s) => s.ents.some((e) => e.visible && e.state !== 'hidden'))
+      ? both[1].ents.find((e) => e.visible)
+      : undefined
   }
-  assert.ok(seen, 'the guest sees the entity the host runs')
+  assert.ok(seen, 'both players see the same entity')
 
-  await run(
-    guest,
-    `(() => { const G = window.backrooms; G.hideAll(); const e = G.getState().exit; G.teleport(e.x, e.z) })()`,
-  )
-  await until(guest, `window.backrooms.getState().state === 'waiting'`)
+  await run(guest, toExit)
+  await until(guest, inLevel(1))
   await wait(1500)
-  const stayed = await state(host)
-  assert.ok(
-    stayed.lvl === 0 && stayed.state === 'play',
-    'the host keeps playing until it finds the exit',
-  )
-  await run(
-    host,
-    `(() => { const G = window.backrooms; G.hideAll(); const e = G.getState().exit; G.teleport(e.x, e.z) })()`,
-  )
-  await until(
-    host,
-    `window.backrooms.getState().lvl === 1 && window.backrooms.getState().state === 'play'`,
-  )
-  await until(
-    guest,
-    `window.backrooms.getState().lvl === 1 && window.backrooms.getState().state === 'play'`,
-  )
+  assert.equal((await state(host)).lvl, 0, 'the host stays until it finds the exit')
+  await run(host, toExit)
+  await until(host, inLevel(1))
   assert.deepEqual((await state(host)).exit, (await state(guest)).exit, 'next level is shared too')
+
+  await run(guest, `(() => { const G = window.backrooms; G.hideAll(); G.teleport(1.6, 0.4) })()`)
+  await until(guest, inLevel(0))
+  const back = await state(guest)
+  assert.ok(
+    Math.hypot(back.px - back.exit.x, back.pz - back.exit.z) < 2,
+    'going back puts you next to the exit you came through',
+  )
 }
 
 const server = spawn(
@@ -127,7 +123,9 @@ try {
   }
   await coop(host, guest)
   assert.deepEqual(errors, [], 'no page errors')
-  console.log('coop ok: invite link, join, shared map, shared entity, everyone must find the exit')
+  console.log(
+    'coop ok: invite link, join, shared map, shared entity, everyone travels alone, way back',
+  )
 } catch (e) {
   console.error('coop FAILED:', e instanceof Error ? e.message : e, errors)
   process.exitCode = 1

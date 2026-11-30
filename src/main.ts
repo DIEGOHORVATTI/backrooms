@@ -17,7 +17,7 @@ import { roomFromUrl } from './net/link'
 import { applyOrbit } from './debug/orbit'
 import { think } from './entities/brain'
 import { loadEntities, roster } from './entities/roster'
-import { closeInvite, enterLobby, reachedExit, shareInvite, useDoor } from './game/flow'
+import { closeInvite, enterLobby, goBack, reachedExit, shareInvite, useDoor } from './game/flow'
 import { isPlaying, session } from './game/session'
 import { type Body, loadBody } from './player/body'
 import { toggleCamera, toggleNightShot } from './player/camcorder'
@@ -78,7 +78,7 @@ byId('title').addEventListener('click', async () => {
 })
 byId('inviteShare').addEventListener('click', shareInvite)
 byId('inviteBack').addEventListener('click', closeInvite)
-byId('again').addEventListener('click', enterLobby)
+byId('again').addEventListener('click', () => enterLobby())
 
 const near = (x: number, z: number, r: number) => Math.hypot(x - player.x, z - player.z) < r
 
@@ -99,6 +99,7 @@ function useWardrobe(stage: Stage) {
 function checkTriggers(stage: Stage) {
   useWardrobe(stage)
   if (stage.exit && near(stage.exit.x, stage.exit.z, EXIT_REACH)) return reachedExit()
+  if (stage.entry && near(stage.entry.x, stage.entry.z, DOOR_REACH)) return goBack()
   const door = stage.doors.find((d) => near(d.x, d.z, DOOR_REACH))
   if (door) useDoor(door.action)
 }
@@ -167,13 +168,6 @@ function trembling(dt: number) {
   session.hunter?.anim.update(dt)
 }
 
-function watchOthers(dt: number, stage: Stage) {
-  chooseTarget(session.hunter)
-  if (session.hunter && runsEntities())
-    think(session.hunter, stage, roster, dt, (e) => catchSomeone(e, target.remote))
-  coopTick(dt)
-}
-
 const clock = new THREE.Clock()
 
 function loop() {
@@ -189,8 +183,7 @@ function loop() {
     play(dt, t, stage, body)
     applyOrbit()
     adaptResolution(dt)
-  } else if (session.status === 'waiting') watchOthers(dt, stage)
-  else if (session.status === 'caught') trembling(dt)
+  } else if (session.status === 'caught') trembling(dt)
   renderFrame()
 }
 loop()

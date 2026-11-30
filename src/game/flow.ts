@@ -15,12 +15,10 @@ import { type DoorAction, type Stage, buildLevel } from '../world/stage'
 import { LEVELS, isLastLevel } from './levels'
 import { session } from './session'
 
+const runSeed = (Math.random() * 1e9) | 0
+
 export const flowHooks = {
-  level: (_n: number, _seed: number) => {},
-  lobby: () => {},
-  end: () => {},
-  door: () => false,
-  exit: () => false,
+  seed: (n: number) => runSeed + n * 7919,
   invite: () => `${location.origin}${location.pathname}`,
 }
 
@@ -28,9 +26,10 @@ const LEVEL_CARD_MS = 1400
 const CAUGHT_MS = 1000
 const REWIND_MS = 2200
 
-function start(stage: Stage) {
+function start(stage: Stage, back = false) {
   session.stage = stage
-  placePlayer(stage.start.x, stage.start.z, stage.start.yaw)
+  const at = back ? stage.arrival : stage.start
+  placePlayer(at.x, at.z, at.yaw)
   session.hunter = stage.kind === 'level' ? activate(LEVELS[session.level].entity) : activate(null)
   warmShaders()
   begin()
@@ -55,15 +54,14 @@ function begin() {
   level('radioOut', session.stage?.radio ? 1 : 0)
 }
 
-export function enterLobby() {
+export function enterLobby(back = false) {
   session.doorBusy = false
   session.level = 0
-  start(buildLobby())
-  flowHooks.lobby()
+  start(buildLobby(), back)
 }
 
-export function goLevel(n: number, seed = (Math.random() * 1e9) | 0) {
-  flowHooks.level(n, seed)
+export function goLevel(n: number, back = false) {
+  const seed = flowHooks.seed(n)
   session.seed = seed
   session.level = n
   session.status = 'loading'
@@ -72,7 +70,7 @@ export function goLevel(n: number, seed = (Math.random() * 1e9) | 0) {
   byId('lvlName').querySelector('h2')?.replaceChildren(LEVELS[n].name)
   showScreen('lvlName')
   setTimeout(() => {
-    start(buildLevel(LEVELS[n].theme, seed))
+    start(buildLevel(LEVELS[n].theme, seed, n === 0 ? 'chalk' : 'door'), back)
     session.portalShock = 0.6
   }, LEVEL_CARD_MS)
 }
@@ -84,7 +82,7 @@ export function useDoor(action: DoorAction) {
   if (session.doorBusy) return
   session.doorBusy = true
   if (action === 'solo') {
-    if (!flowHooks.door()) goLevel(0)
+    goLevel(0)
     session.doorBusy = false
     return
   }
@@ -148,19 +146,13 @@ export function caught(e: Entity) {
   }, CAUGHT_MS)
 }
 
-export function reachedExit() {
-  if (!flowHooks.exit()) advance()
-}
-
-export function waitForOthers() {
-  session.status = 'waiting'
+export function goBack() {
   doorOpens(spot(player.x, player.z))
-  hideAllControls()
-  byId('waitLeft').textContent = ''
-  showScreen('waiting')
+  if (session.level === 0) return enterLobby(true)
+  goLevel(session.level - 1, true)
 }
 
-export function advance() {
+export function reachedExit() {
   doorOpens(spot(player.x, player.z))
   if (!isLastLevel(session.level)) return goLevel(session.level + 1)
   finish()
@@ -173,5 +165,4 @@ export function finish() {
   document.exitPointerLock?.()
   hideAllControls()
   showScreen('end')
-  flowHooks.end()
 }
