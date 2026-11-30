@@ -290,22 +290,22 @@ canvas {
     0 0 14px rgba(124, 255, 122, 0.4);
 }
 #bRun {
-  --size: 88px;
-  right: calc(env(safe-area-inset-right) + 24px);
-  bottom: calc(env(safe-area-inset-bottom) + 24px);
+  --size: 76px;
+  right: calc(env(safe-area-inset-right) + 122px);
+  bottom: calc(env(safe-area-inset-bottom) + 28px);
   font-size: 10px;
 }
 #bRun svg {
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
 }
 #bCam {
   right: calc(env(safe-area-inset-right) + 34px);
   bottom: calc(env(safe-area-inset-bottom) + 134px);
 }
 #bNv {
-  right: calc(env(safe-area-inset-right) + 112px);
-  bottom: calc(env(safe-area-inset-bottom) + 108px);
+  right: calc(env(safe-area-inset-right) + 120px);
+  bottom: calc(env(safe-area-inset-bottom) + 122px);
 }
 .btn {
   display: inline-flex;
@@ -420,13 +420,19 @@ body.viewfinder #cam {
 }
 
 #bJump {
-  right: calc(env(safe-area-inset-right) + 214px);
-  bottom: calc(env(safe-area-inset-bottom) + 30px);
+  --size: 88px;
+  right: calc(env(safe-area-inset-right) + 24px);
+  bottom: calc(env(safe-area-inset-bottom) + 24px);
+  font-size: 10px;
+}
+#bJump svg {
+  width: 36px;
+  height: 36px;
 }
 #bAct {
-  --size: 80px;
-  right: calc(env(safe-area-inset-right) + 128px);
-  bottom: calc(env(safe-area-inset-bottom) + 30px);
+  --size: 76px;
+  right: calc(env(safe-area-inset-right) + 34px);
+  bottom: calc(env(safe-area-inset-bottom) + 210px);
   font-size: 12px;
 }
 #huntBar {
