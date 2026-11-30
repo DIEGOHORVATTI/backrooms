@@ -26,11 +26,20 @@ export function setDoorLabel(action: DoorAction, label: string) {
 const LOBBY_W = 4
 const LOBBY_D = 3
 const CLOSET = { x: WALL_THICKNESS / 2 + 0.2, z: LOBBY_D * CELL - WALL_THICKNESS / 2 - 0.48 }
-const DOORS: { x: number; action: DoorAction; label: string }[] = [
-  { x: CELL / 2 + 0.4, action: 'solo', label: 'SOZINHO' },
-  { x: (LOBBY_W * CELL) / 2, action: 'hunt', label: 'ESCONDER' },
-  { x: LOBBY_W * CELL - CELL / 2 - 0.4, action: 'invite', label: 'COM AMIGO' },
+const DOOR_LABELS: [DoorAction, string][] = [
+  ['solo', 'SOZINHO'],
+  ['hunt', 'ESCONDER'],
+  ['infect', 'CONTÁGIO'],
+  ['tapes', 'FITAS'],
+  ['invite', 'COM AMIGO'],
 ]
+const FIRST_DOOR = CELL / 2 + 0.4
+const DOOR_GAP = (LOBBY_W * CELL - 2 * FIRST_DOOR) / (DOOR_LABELS.length - 1)
+const DOORS = DOOR_LABELS.map(([action, label], k) => ({
+  x: FIRST_DOOR + k * DOOR_GAP,
+  action,
+  label,
+}))
 
 export function buildLobby() {
   applyAtmosphere('yellow')

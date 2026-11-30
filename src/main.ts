@@ -1,12 +1,11 @@
 import * as THREE from 'three'
-import { huntAct, huntTick, leaveHunt, setupHunt } from './modes/hunt'
+import { modeAct, modeCatch, modeEntity, modeTick, setupModes } from './modes'
 import { updateAmbience } from './audio/ambience'
 import { level, startAudio } from './audio/audio'
 import { playRadio, spot, zap } from './audio/sfx'
 import { exposeTestHooks } from './debug/hooks'
 import { target } from './entities/target'
 import {
-  catchSomeone,
   chooseTarget,
   coopTick,
   joinIfInvited,
@@ -59,8 +58,8 @@ const ready = Promise.all([loadBody(scene), loadProps(), loadEntities(), setupCo
   },
 )
 
-bindInput(isPlaying, { toggleCamera, toggleNightShot, act: huntAct })
-setupHunt()
+bindInput(isPlaying, { toggleCamera, toggleNightShot, act: modeAct })
+setupModes()
 if (roomFromUrl()) byId('tapHint').textContent = 'toque para entrar na sala do amigo'
 exposeTestHooks()
 if (location.protocol === 'https:') navigator.serviceWorker?.register('sw.js')
@@ -140,11 +139,11 @@ function play(dt: number, t: number, stage: Stage, own: Body) {
   stage.tick(dt, player.x, player.z)
   checkTriggers(stage)
   chooseTarget(session.hunter)
-  if (session.hunter && isPlaying() && runsEntities())
-    think(session.hunter, stage, roster, dt, (e) => catchSomeone(e, target.remote))
+  const e = session.hunter
+  if (e && isPlaying() && runsEntities() && modeEntity(e, dt))
+    think(e, stage, roster, dt, (m) => modeCatch(m, target.remote))
   coopTick(dt)
-  if (stage.kind === 'hunt') huntTick(dt, own)
-  else leaveHunt(own)
+  modeTick(dt, own)
   cullProps(stage.props, stage.collision, player.x, player.z, dt)
   const lights = updateLights(
     stage.fixtures,

@@ -16,6 +16,11 @@ import type { HunterSnapshot, Pose } from './protocol'
 
 const SEND_EVERY = 1 / 15
 
+export const coopHooks = {
+  caught: (_who: string) => false,
+  cost: (_id: string, d: number) => d,
+}
+
 let mirror: HunterSnapshot | null = null
 let sendIn = 0
 
@@ -29,7 +34,7 @@ const STATUS_TEXT = {
   full: 'A sala está cheia (8 jogadores).',
 }
 
-const here = (p: Pose) => p.mode === session.stage?.kind && p.lvl === session.level
+export const here = (p: Pose) => p.mode === session.stage?.kind && p.lvl === session.level
 
 export function runner() {
   const ids = ghosts.remotesHere(here).map((r) => r.id)
@@ -84,10 +89,11 @@ function applyHunter(h: HunterSnapshot | null) {
 function wireMessages() {
   on('pose', (m, from) => ghosts.setPose(from, m.pose))
   on('hunter', (m, from) => {
-    if (session.stage?.kind !== 'level' || m.lvl !== session.level) return
+    if (m.lvl !== session.level) return
     if (from === runner() && !runsEntities()) applyHunter(m.hunter)
   })
   on('caught', (m) => {
+    if (coopHooks.caught(m.who)) return
     if (m.who !== net.id) return ghosts.vanish(m.who)
     if (session.hunter && session.status === 'play') caught(session.hunter)
   })
@@ -131,12 +137,15 @@ export function catchSomeone(e: Entity, who: string | null) {
 
 export function chooseTarget(e: Entity | null) {
   if (!e) return
-  const away = session.status !== 'play'
-  let best = away ? Infinity : Math.hypot(player.x - e.x, player.z - e.z)
-  aimAt(away ? { x: 1e6, z: 1e6, yaw: 0, noise: 0 } : player, null)
+  let best = Infinity
+  aimAt({ x: 1e6, z: 1e6, yaw: 0, noise: 0 }, null)
+  if (session.status === 'play') {
+    best = coopHooks.cost(net.id, Math.hypot(player.x - e.x, player.z - e.z))
+    if (best < Infinity) aimAt(player, null)
+  }
   if (!connected()) return
   for (const { id, pose } of ghosts.remotesHere(here)) {
-    const d = Math.hypot(pose.x - e.x, pose.z - e.z)
+    const d = coopHooks.cost(id, Math.hypot(pose.x - e.x, pose.z - e.z))
     if (d >= best) continue
     best = d
     const noise = pose.speed > 3 ? 16 : 4.5
@@ -182,7 +191,7 @@ export function coopTick(dt: number) {
       mode: session.status === 'play' ? (session.stage?.kind ?? 'lobby') : session.status,
     },
   })
-  if (runs && session.stage?.kind === 'level')
+  if (runs && session.hunter)
     send({ t: 'hunter', lvl: session.level, hunter: snapshot(session.hunter) })
 }
 

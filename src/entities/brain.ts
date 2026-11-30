@@ -46,6 +46,12 @@ export function chase(e: Entity) {
   speak(e, 'chase')
 }
 
+export function hound(e: Entity) {
+  if (e.state === 'hidden') e.timer = Math.min(e.timer, 0.5)
+  else if (e.state !== 'chase') chase(e)
+  else Object.assign(e, { lostFor: 0, lastSeen: [target.x, target.z] })
+}
+
 function decide(e: Entity, stage: Stage, close: boolean) {
   const chance = close ? Math.min(0.8, e.cfg.chaseChance * 2) : e.cfg.chaseChance
   if (Math.random() < chance) chase(e)

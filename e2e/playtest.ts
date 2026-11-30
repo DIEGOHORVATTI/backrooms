@@ -152,6 +152,37 @@ async function playtest(page: Page, errors: string[]) {
   assert.deepEqual(errors, [], 'no console errors')
 }
 
+async function modes(page: Page) {
+  const until = (fn: string, timeout = 60000) => page.waitForFunction(fn, { timeout })
+  const S = 'window.backrooms.getState()'
+  const run = (code: string) => page.evaluate(code)
+  await page.goto(`http://127.0.0.1:${PORT}/?hunt=fast`, { waitUntil: 'load' })
+  await page.click('#title')
+  await until(`${S}.mode === 'lobby' && ${S}.state === 'play'`, 120000)
+
+  await run(`window.backrooms.door('infect')`)
+  await until(`${S}.mode === 'infect' && ${S}.hunt.phase === 'seek'`)
+  await run(
+    `(() => { const G = window.backrooms, s = G.getState(); G.monsterTo(s.px + 1.2, s.pz) })()`,
+  )
+  await until(`${S}.hunt.seeker`, 30000)
+  await until(`${S}.hunt.phase === 'over'`, 15000)
+  await page.screenshot({ path: `${out}/infect.png` })
+
+  await run(`window.backrooms.door('tapes')`)
+  await until(`${S}.mode === 'tapes' && ${S}.hunt.phase === 'seek' && ${S}.tapes.floor.length > 0`)
+  await run(`window.backrooms.hideAll()`)
+  await run(
+    `(() => { const G = window.backrooms, t = G.getState().tapes.floor[0]; G.teleport(t.x, t.z) })()`,
+  )
+  await until(`${S}.tapes.carrying === 1`, 10000)
+  await run(
+    `(() => { const G = window.backrooms, b = G.getState().tapes.base; G.teleport(b.x + 0.5, b.z + 0.5) })()`,
+  )
+  await until(`${S}.tapes.carrying === 0 && ${S}.tapes.score > 0`, 10000)
+  await page.screenshot({ path: `${out}/tapes.png` })
+}
+
 const server = spawn(
   'python3',
   ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', root],
@@ -178,8 +209,10 @@ try {
     if (m.type() === 'error' && !/404/.test(m.text())) errors.push(m.text())
   })
   await playtest(page, errors)
+  await modes(page)
+  assert.deepEqual(errors, [], 'no console errors in the modes')
   console.log(
-    'playtest ok: lobby, invite, every level with its entity, catch, peek, end, no errors',
+    'playtest ok: lobby, invite, every level with its entity, catch, peek, end, contagion, tapes, no errors',
   )
 } catch (e) {
   console.error('playtest FAILED:', e instanceof Error ? e.message : e, errors)

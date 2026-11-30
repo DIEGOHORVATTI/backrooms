@@ -22,6 +22,7 @@ export const player = {
   frozen: false,
   disguise: null as string | null,
   eye: null as number | null,
+  suitOverride: null as number | null,
 }
 
 export type Player = typeof player

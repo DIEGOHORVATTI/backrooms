@@ -8,7 +8,9 @@ import { peekSpot } from '../entities/spots'
 import { aimAt } from '../entities/target'
 import { type EntityKind, LEVELS } from '../game/levels'
 import { session } from '../game/session'
-import { becomeProp, hunt, huntTag } from '../modes/hunt'
+import { becomeProp, huntTag } from '../modes/hunt'
+import { round } from '../modes/round'
+import { baseOf, board, carrying } from '../modes/tapes'
 import { net } from '../net/link'
 import { goLevel, useDoor } from '../game/flow'
 import { forcedMove } from '../player/input'
@@ -35,11 +37,17 @@ export function exposeTestHooks() {
       getState: () => ({
         mode: session.stage?.kind,
         hunt: {
-          phase: hunt.phase,
-          seekers: [...hunt.seekers],
-          seeker: hunt.seekers.has(net.id),
+          phase: round.phase,
+          seekers: [...round.seekers],
+          seeker: round.seekers.has(net.id),
           disguise: player.disguise,
           id: net.id,
+        },
+        tapes: {
+          floor: board.tapes.filter((t) => t.at === 'floor').map((t) => ({ x: t.x, z: t.z })),
+          base: baseOf(net.id),
+          carrying: carrying(net.id),
+          score: board.scores[net.id] ?? 0,
         },
         lvl: session.level,
         seed: session.seed,

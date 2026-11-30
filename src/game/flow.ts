@@ -11,7 +11,11 @@ import { EYE_HEIGHT } from '../config'
 import { byId, showScreen } from '../ui/dom'
 import { hideAllControls, resetTape, showTouchControls, syncCameraUi } from '../ui/hud'
 import { buildLobby } from '../world/lobby'
-import { type DoorAction, type Stage, buildLevel } from '../world/stage'
+import { BASE_CELLS } from '../modes/slots'
+import type { PropSet } from '../world/props/sets'
+import type { ThemeName } from '../world/themes'
+import { type DoorAction, type ModeKind, type Stage, buildLevel } from '../world/stage'
+import type { EntityKind } from './levels'
 import { LEVELS, isLastLevel } from './levels'
 import { session } from './session'
 
@@ -30,7 +34,10 @@ function start(stage: Stage, back = false) {
   session.stage = stage
   const at = back ? stage.arrival : stage.start
   placePlayer(at.x, at.z, at.yaw)
-  session.hunter = stage.kind === 'level' ? activate(LEVELS[session.level].entity) : activate(null)
+  const kind = stage.kind
+  session.hunter = activate(
+    kind === 'level' ? LEVELS[session.level].entity : kind === 'lobby' ? null : MAPS[kind].entity,
+  )
   warmShaders()
   begin()
 }
@@ -79,11 +86,27 @@ export function goLevel(n: number, back = false) {
   travel(LEVELS[n].name, () => buildLevel(LEVELS[n].theme, seed, n === 0 ? 'chalk' : 'door'), back)
 }
 
-export function goHunt() {
+type ModeMap = {
+  title: string
+  theme: ThemeName
+  props?: PropSet
+  entity: EntityKind | null
+  seed: number
+  clear?: [number, number][]
+}
+
+const MAPS: Record<ModeKind, ModeMap> = {
+  hunt: { title: 'ESCONDE-ESCONDE', theme: 'yellow', props: 'hunt', entity: null, seed: 1000 },
+  infect: { title: 'CONTÁGIO', theme: 'concrete', entity: 'moth', seed: 1001 },
+  tapes: { title: 'FITAS', theme: 'yellow', entity: 'clark', seed: 1002, clear: BASE_CELLS },
+}
+
+export function goMode(mode: ModeKind) {
   session.level = 0
-  const seed = flowHooks.seed(1000)
-  travel('ESCONDE-ESCONDE', () =>
-    buildLevel('yellow', seed, 'chalk', { size: 9, props: 'hunt', hunt: true }),
+  const m = MAPS[mode]
+  const seed = flowHooks.seed(m.seed)
+  travel(m.title, () =>
+    buildLevel(m.theme, seed, 'chalk', { size: 9, props: m.props, mode, clear: m.clear }),
   )
 }
 
@@ -95,7 +118,7 @@ export function useDoor(action: DoorAction) {
   session.doorBusy = true
   if (action !== 'invite') {
     if (action === 'solo') goLevel(0)
-    else goHunt()
+    else goMode(action)
     session.doorBusy = false
     return
   }

@@ -13,6 +13,7 @@ export const SUITS = [
   { name: 'PRETO', color: '#2a2a2e' },
 ] as const
 
+export const INFECTED_SUIT = 99
 const STORE = 'backrooms-suit'
 
 type Dye = { material: THREE.MeshStandardMaterial; source: ImageData; canvas: HTMLCanvasElement }
@@ -56,7 +57,7 @@ export function dyeSuit(body: Body, index: number) {
   const dye = prepare(body)
   if (!dye) return
   const out = new ImageData(new Uint8ClampedArray(dye.source.data), dye.source.width)
-  const color = SUITS[index]?.color
+  const color = index === INFECTED_SUIT ? '#8cff2e' : SUITS[index]?.color
   if (color) {
     const tint = new THREE.Color(color)
     const d = out.data

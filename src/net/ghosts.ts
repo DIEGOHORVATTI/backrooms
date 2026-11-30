@@ -70,7 +70,7 @@ export function localPose(): Pose {
     sideways: moving ? -(player.vx * cos + player.vz * -sin) / speed : 0,
     forward: moving ? (player.vx * -sin + player.vz * -cos) / speed : 1,
     raise: player.cameraRaise,
-    suit: player.suit,
+    suit: player.suitOverride ?? player.suit,
     lamp: player.nightShot && player.cameraOn,
     lift: player.jumpY,
     prop: player.disguise ?? undefined,

@@ -18,11 +18,12 @@ import { THEMES, type ThemeName, surfacesOf } from './themes'
 import { pillarBox, planSegments, segmentBox } from './walls'
 
 export type Point = { x: number; z: number }
-export type DoorAction = 'solo' | 'invite' | 'hunt'
+export type ModeKind = 'hunt' | 'infect' | 'tapes'
+export type DoorAction = 'solo' | 'invite' | ModeKind
 export type LobbyDoor = Point & { action: DoorAction }
 
 export type Stage = {
-  kind: 'lobby' | 'level' | 'hunt'
+  kind: 'lobby' | 'level' | ModeKind
   group: THREE.Group
   props: THREE.Group
   plan: Plan
@@ -107,13 +108,18 @@ function arrivalBy(exit: Point, turn: number, collision: Collision) {
   return { x: exit.x + Math.sin(a) * ARRIVAL, z: exit.z + Math.cos(a) * ARRIVAL, yaw: a + Math.PI }
 }
 
-type LevelOptions = { size?: number; props?: PropSet; hunt?: boolean }
+type LevelOptions = {
+  size?: number
+  props?: PropSet
+  mode?: ModeKind
+  clear?: [number, number][]
+}
 
 export function buildLevel(
   themeName: ThemeName,
   seed: number,
   way: 'chalk' | 'door',
-  { size = GRID, props: propSet, hunt = false }: LevelOptions = {},
+  { size = GRID, props: propSet, mode, clear = [] }: LevelOptions = {},
 ) {
   const random = rng(seed)
   const theme = applyAtmosphere(themeName)
@@ -162,7 +168,7 @@ export function buildLevel(
   const box = radio()
   box.position.set(radioSpot.x, 0.1, radioSpot.z)
   box.rotation.y = 0.6
-  if (!hunt) group.add(exitDoor, box)
+  if (!mode) group.add(exitDoor, box)
 
   const props = new THREE.Group()
   group.add(props)
@@ -176,6 +182,7 @@ export function buildLevel(
         cz >= size ||
         cx + cz < 2 ||
         (cx === ex && cz === ez) ||
+        clear.some(([kx, kz]) => kx === cx && kz === cz) ||
         !!feature?.cells.some(([fx, fz]) => fx === cx && fz === cz),
       wallsOf: (cx, cz) => wallsAround(plan, cx, cz),
     })
@@ -189,16 +196,16 @@ export function buildLevel(
 
   const yaw = canMove(plan, 0, 0, 1, 0) ? -Math.PI / 2 : Math.PI
   return mount({
-    kind: hunt ? 'hunt' : 'level',
+    kind: mode ?? 'level',
     group,
     props,
     plan,
     collision,
     fixtures,
-    exit: hunt ? null : exit,
+    exit: mode ? null : exit,
     entry: { x: CELL / 2, z: 0.3 },
     arrival,
-    radio: hunt ? null : radioSpot,
+    radio: mode ? null : radioSpot,
     doors: [],
     start: { x: CELL / 2, z: CELL / 2, yaw },
     featureCells: feature?.cells,
