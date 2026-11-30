@@ -48,7 +48,7 @@ export function syncCameraUi(playing: boolean) {
 }
 
 export function showTouchControls(on: boolean) {
-  for (const b of ['bRun', 'bCam']) byId(b).classList.toggle('on', on && IS_TOUCH)
+  for (const b of ['bRun', 'bCam', 'bJump']) byId(b).classList.toggle('on', on && IS_TOUCH)
   stopRunning()
 }
 

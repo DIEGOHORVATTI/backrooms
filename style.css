@@ -419,6 +419,10 @@ body.viewfinder #cam {
   opacity: 1;
 }
 
+#bJump {
+  right: calc(env(safe-area-inset-right) + 214px);
+  bottom: calc(env(safe-area-inset-bottom) + 30px);
+}
 #bAct {
   --size: 80px;
   right: calc(env(safe-area-inset-right) + 128px);

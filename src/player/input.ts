@@ -125,6 +125,7 @@ export function bindInput(isPlaying: () => boolean, actions: Actions) {
   bindButton('bNv', actions.toggleNightShot)
   bindButton('bCam', actions.toggleCamera)
   bindButton('bAct', actions.act)
+  bindButton('bJump', () => (jumpPressed = true))
 }
 
 export function stopRunning() {
