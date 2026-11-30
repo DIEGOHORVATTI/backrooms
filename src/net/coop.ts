@@ -159,7 +159,7 @@ export function chooseTarget(e: Entity | null) {
     if (d >= best) continue
     best = d
     const noise = pose.speed > 3 ? 16 : 4.5
-    aimAt({ x: pose.x, z: pose.z, yaw: pose.yaw, crouch: pose.crouch, noise }, id)
+    aimAt({ x: pose.x, z: pose.z, yaw: pose.yaw, noise }, id)
   }
 }
 

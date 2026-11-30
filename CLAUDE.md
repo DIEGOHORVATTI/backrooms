@@ -42,7 +42,8 @@ Durable Objects em `rooms.horvatti.com`): a porta "COM AMIGO" cria a sala e o li
   `CLOUDFLARE_ACCOUNT_ID` do `../.env`. Nomes técnicos sempre em inglês.
 - `src/debug/hooks.ts`: `window.backrooms`, usado só pelo `e2e/playtest.ts`.
 - PWA: `manifest.webmanifest`, `sw.js` (cache das `assets/`, só em https) e `icons/`, gerados por
-  `bun tools/icons.ts`. É a base para a Play Store.
+  `bun tools/icons.ts`. Imagem de compartilhamento (WhatsApp) em `icons/og.jpg`, gerada por
+  `bun tools/og-image.ts` com o `serve` rodando. É a base para a Play Store.
 - Android (TWA): `twa/twa-manifest.json` e o workflow manual `.github/workflows/android.yml`
   (Bubblewrap na nuvem; nunca buildar Android local). A chave de upload fica fora do repo e vai
   para os secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_PASSWORD`.

@@ -13,6 +13,5 @@ export const STAMINA = 6
 export const HEAR_RUN = 16
 export const HEAR_WALK = 4.5
 export const SIGHT_RANGE = 22
-export const CROUCH_SIGHT_RANGE = 9
 
 export const DRAW_DISTANCE = 38

@@ -35,7 +35,6 @@ export function updateHud(dt: number) {
 export function syncCameraUi(playing: boolean) {
   if (!player.cameraOn) {
     player.nightShot = false
-    player.zoom = 1
   }
   const viewing = player.cameraOn && playing
   document.body.classList.toggle('viewfinder', viewing)

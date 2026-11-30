@@ -3,18 +3,10 @@ import { blink, syncCameraUi } from '../ui/hud'
 import { clamp } from '../util/math'
 import { player } from './state'
 
-const ZOOM = 2.4
 const RAISE_RATE = 0.95
 const LOWER_RATE = 1.4
 const POCKET_MARK = 0.3
 const VIEWFINDER_MARK = 0.97
-
-export function toggleZoom() {
-  if (!player.cameraOn) return
-  player.zoom = player.zoom === 1 ? ZOOM : 1
-  const zoomingIn = player.zoom > 1
-  tone(zoomingIn ? 900 : 1300, zoomingIn ? 1300 : 900, 0.45, 0.05, 'square')
-}
 
 export function toggleNightShot() {
   if (!player.cameraOn) return

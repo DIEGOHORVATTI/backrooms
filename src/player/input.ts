@@ -19,7 +19,6 @@ export const forcedMove = { forward: 0, strafe: 0 }
 export type Actions = {
   toggleCamera: () => void
   toggleNightShot: () => void
-  toggleZoom: () => void
 }
 
 export const lockPointer = () => {
@@ -86,12 +85,8 @@ export function bindInput(isPlaying: () => boolean, actions: Actions) {
     if (!isPlaying() || e.repeat) return
     if (e.code === 'KeyF') actions.toggleNightShot()
     if (e.code === 'KeyC') actions.toggleCamera()
-    if (e.code === 'KeyZ') actions.toggleZoom()
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
-  window.addEventListener('wheel', (e) => {
-    if (isPlaying() && player.cameraOn && e.deltaY < 0 === (player.zoom === 1)) actions.toggleZoom()
-  })
   renderer.domElement.addEventListener('click', () => isPlaying() && lockPointer())
   window.addEventListener('mousemove', (e) => {
     if (document.pointerLockElement !== renderer.domElement || !isPlaying()) return
@@ -139,6 +134,5 @@ export function readMove() {
     strafe,
     moving: mag > 0.2,
     run: keys.has('ShiftLeft') || keys.has('ShiftRight') || runButton,
-    crouch: player.crouchToggle || keys.has('KeyX'),
   }
 }

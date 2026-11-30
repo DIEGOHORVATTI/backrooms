@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { CELL, GRID, WALL_THICKNESS } from '../config'
-import { chalkDoor } from './chalkDoor'
+import { IS_TOUCH } from '../device'
+import { chalkDoor, chalkNote } from './chalkDoor'
 import { Collision } from './collision'
 import { office, rng } from './office'
 import { addFixtures, addFloorAndCeiling, addWalls } from './shell'
@@ -40,6 +41,18 @@ export function buildLobby() {
   closet.position.set(WALL_THICKNESS / 2 + 0.3, 0, CELL)
   closet.rotation.y = Math.PI / 2
   group.add(closet)
+  if (!IS_TOUCH) {
+    const note = chalkNote('CONTROLES', [
+      'W A S D  andar',
+      'MOUSE  olhar',
+      'SHIFT  correr',
+      'C  filmadora',
+      'F  visão noturna',
+    ])
+    note.position.set(LOBBY_W * CELL - WALL_THICKNESS / 2 - 0.012, 1.45, CELL)
+    note.rotation.y = -Math.PI / 2
+    group.add(note)
+  }
   const doors: LobbyDoor[] = DOORS.map((d) => ({ x: d.x, z: 0.2, action: d.action }))
   const props = new THREE.Group()
   group.add(props)

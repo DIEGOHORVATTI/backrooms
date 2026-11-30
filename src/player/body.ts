@@ -46,7 +46,6 @@ export type Pose = {
   sideways: number
   forward: number
   hold: number
-  crouch: number
   back: number
 }
 
@@ -127,12 +126,7 @@ export function strideRate(gait: number, run: number, sideways: number, forward:
 
 const smooth = (t: number) => THREE.MathUtils.smoothstep(THREE.MathUtils.clamp(t, 0, 1), 0, 1)
 
-function poseLegs(
-  b: Body['bones'],
-  st: Pose,
-  world: (v: THREE.Vector3) => THREE.Vector3,
-  crouch: number,
-) {
+function poseLegs(b: Body['bones'], st: Pose, world: (v: THREE.Vector3) => THREE.Vector3) {
   const { run, speed, sideways: mx, forward: mz } = st
   for (const [side, sx, offset] of [
     ['Left', 1, 0],
@@ -145,12 +139,8 @@ function poseLegs(
     const stance = 0.07 + 0.06 * Math.abs(mx) * speed
     const thighX = ownSide(sx * stance + mx * swing * 0.7, 0.04)
     const shinX = ownSide(mx * swing * 0.5, -0.02)
-    const up = dir(thighX, -1, mz * swing + lift * 0.25)
-      .lerp(dir(sx * 0.18 + thighX * 0.5, -0.25, 1 + mz * swing * 0.5), crouch)
-      .normalize()
-    const low = dir(shinX, -1, mz * swing * 0.8 - lift * Math.max(Math.abs(mz), 0.35))
-      .lerp(dir(shinX * 0.5, -1, -0.25 - lift * 0.3), crouch)
-      .normalize()
+    const up = dir(thighX, -1, mz * swing + lift * 0.25).normalize()
+    const low = dir(shinX, -1, mz * swing * 0.8 - lift * Math.max(Math.abs(mz), 0.35)).normalize()
     aim(b[`${side}UpLeg`], b[`${side}Leg`], world(up))
     aim(b[`${side}Leg`], b[`${side}Foot`], world(low))
     aim(b[`${side}Foot`], b[`${side}ToeBase`], world(dir(0, -0.45, 1)))
@@ -201,12 +191,7 @@ function holdCamcorder(body: Body, hold: number, rise: number) {
 
 export function poseBody(body: Body, st: Pose) {
   const { root, bones } = body
-  const crouch = smooth(st.crouch)
-  root.position.set(
-    st.x + Math.sin(st.yaw) * st.back,
-    -0.38 * crouch,
-    st.z + Math.cos(st.yaw) * st.back,
-  )
+  root.position.set(st.x + Math.sin(st.yaw) * st.back, 0, st.z + Math.cos(st.yaw) * st.back)
   root.rotation.y = st.yaw + Math.PI
   for (const b of Object.values(bones)) b.quaternion.copy(b.userData.bind)
   root.updateMatrixWorld(true)
@@ -216,10 +201,10 @@ export function poseBody(body: Body, st: Pose) {
   const lean = dir(
     st.sideways * 0.25 * st.run + Math.sin(t * 0.45) * 0.035 * still,
     1,
-    st.forward * 0.3 * st.run + 0.4 * crouch + Math.sin(t * 1.7) * 0.025 * still,
+    st.forward * 0.3 * st.run + Math.sin(t * 1.7) * 0.025 * still,
   )
   aim(bones.Spine, bones.Spine1, world(lean))
-  poseLegs(bones, st, world, crouch)
+  poseLegs(bones, st, world)
   const rise = poseArms(bones, st, world)
   holdCamcorder(body, st.hold, rise)
 }

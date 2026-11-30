@@ -11,16 +11,12 @@ import { readMove } from './input'
 import { player } from './state'
 
 const BACKWARD_RUN = 0.75
-const CROUCH_SLOWDOWN = 0.45
 
 function move(dt: number, collision: Collision) {
   const input = readMove()
-  player.crouch = clamp(player.crouch + (input.crouch ? dt : -dt) * 4, 0, 1)
-  const running = input.run && input.moving && player.crouch < 0.3 && player.stamina > 0.1
+  const running = input.run && input.moving && player.stamina > 0.1
   player.stamina = clamp(player.stamina + (running ? -dt : dt * 0.6), 0, STAMINA)
-  const speed = running
-    ? RUN_SPEED * (input.forward < -0.2 ? BACKWARD_RUN : 1)
-    : WALK_SPEED * (1 - CROUCH_SLOWDOWN * player.crouch)
+  const speed = running ? RUN_SPEED * (input.forward < -0.2 ? BACKWARD_RUN : 1) : WALK_SPEED
   const sin = Math.sin(player.yaw)
   const cos = Math.cos(player.yaw)
   const tx = (-sin * input.forward + cos * input.strafe) * speed
@@ -53,7 +49,7 @@ function footsteps(dt: number, speed: number, running: boolean) {
   const before = player.stride
   const g = gait(speed)
   player.stride += dt * speed * strideRate(g.speed, g.run, g.sideways, g.forward)
-  player.noise = speed > 3 ? HEAR_RUN : speed > 0.3 ? (player.crouch > 0.5 ? 1.5 : HEAR_WALK) : 0
+  player.noise = speed > 3 ? HEAR_RUN : speed > 0.3 ? HEAR_WALK : 0
   const footDown = Math.floor(before / Math.PI) !== Math.floor(player.stride / Math.PI)
   if (speed > 0.3 && footDown) footstep(floorSurface(), running)
 }
@@ -65,10 +61,9 @@ function placeCamera(dt: number, speed: number, running: boolean, t: number) {
   const bobY = Math.sin(player.stride * 2) * 0.035 * sway
   const bobX = Math.cos(player.stride) * 0.025 * sway
   const breathing = Math.sin(t * 1.3) * 0.006
-  const eye = EYE_HEIGHT - 0.45 * player.crouch
   camera.position.set(
     player.x + Math.cos(player.yaw) * bobX,
-    eye + bobY + breathing,
+    EYE_HEIGHT + bobY + breathing,
     player.z - Math.sin(player.yaw) * bobX,
   )
   camera.rotation.set(
@@ -76,7 +71,7 @@ function placeCamera(dt: number, speed: number, running: boolean, t: number) {
     player.yaw,
     player.roll + Math.sin(player.stride) * 0.006,
   )
-  const fov = (running ? 78 : 72) / (player.cameraOn ? player.zoom : 1)
+  const fov = running ? 78 : 72
   camera.fov += (fov - camera.fov) * damp(player.cameraOn ? 3 : 4, dt)
   camera.updateProjectionMatrix()
 }
@@ -91,8 +86,7 @@ function poseOwnBody(body: Body, speed: number) {
     phase: player.stride,
     ...g,
     hold: player.cameraRaise,
-    crouch: player.crouch,
-    back: 0.17 + Math.max(0, -player.pitch) * 0.11 + 0.34 * player.crouch + 0.32 * run,
+    back: 0.17 + Math.max(0, -player.pitch) * 0.11 + 0.32 * run,
   })
   if (player.cameraOn) body.camcorder.visible = false
 }

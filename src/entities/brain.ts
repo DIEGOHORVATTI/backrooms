@@ -1,7 +1,7 @@
 import { emitter, later, placeAt, thump } from '../audio/audio'
 import { sting } from '../audio/sfx'
 import { VOICES } from '../audio/voices'
-import { CROUCH_SIGHT_RANGE, HEAR_RUN, SIGHT_RANGE } from '../config'
+import { HEAR_RUN, SIGHT_RANGE } from '../config'
 import { target, targetForward } from './target'
 import { between, clamp, damp, wrapAngle } from '../util/math'
 import type { Stage } from '../world/stage'
@@ -102,10 +102,9 @@ function sense(e: Entity, stage: Stage): Senses {
   const dx = target.x - e.x
   const dz = target.z - e.z
   const dist = Math.hypot(dx, dz)
-  const range = target.crouch > 0.5 ? CROUCH_SIGHT_RANGE : SIGHT_RANGE
   const headX = e.x + (e.peek?.x ?? 0)
   const headZ = e.z + (e.peek?.z ?? 0)
-  const sight = dist < range && stage.collision.sees(headX, headZ, target.x, target.z)
+  const sight = dist < SIGHT_RANGE && stage.collision.sees(headX, headZ, target.x, target.z)
   const f = targetForward()
   const seen = sight && (-dx * f.x - dz * f.z) / Math.max(dist, 1e-3) > VIEW_CONE
   return { dist, dx, dz, sight, seen }

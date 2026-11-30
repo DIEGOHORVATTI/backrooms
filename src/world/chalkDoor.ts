@@ -96,3 +96,46 @@ export function chalkDoor(label: string, random: () => number) {
   drawing.position.set(0, H / PX_PER_M / 2, 0.012)
   return drawing
 }
+
+const NOTE_W = 1024
+const NOTE_H = 900
+const NOTE_PX_PER_M = NOTE_W / 2.1
+
+export function chalkNote(title: string, lines: string[]) {
+  const canvas = document.createElement('canvas')
+  canvas.width = NOTE_W
+  canvas.height = NOTE_H
+  const x = canvas.getContext('2d') as CanvasRenderingContext2D
+  x.fillStyle = `${CHALK}0.9)`
+  x.textBaseline = 'middle'
+  x.strokeStyle = `${CHALK}0.7)`
+  x.lineWidth = 3
+  x.font = '900 150px "Arial Black", "Helvetica Neue", Arial, sans-serif'
+  x.save()
+  x.translate(40, 95)
+  x.rotate(-0.025)
+  x.fillText(title, 0, 0)
+  x.restore()
+  x.font = 'bold 92px "Comic Sans MS", "Chalkboard SE", "Segoe Print", sans-serif'
+  lines.forEach((line, i) => {
+    x.save()
+    x.translate(50 + (i % 2) * 10, 275 + i * 128)
+    x.rotate((i % 3) * 0.008 - 0.01)
+    x.fillText(line, 0, 0)
+    x.strokeText(line, 0, 0)
+    x.restore()
+  })
+  x.globalCompositeOperation = 'destination-out'
+  for (let i = 0; i < 5000; i++) x.fillRect(Math.random() * NOTE_W, Math.random() * NOTE_H, 3, 3)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  return new THREE.Mesh(
+    new THREE.PlaneGeometry(NOTE_W / NOTE_PX_PER_M, NOTE_H / NOTE_PX_PER_M),
+    new THREE.MeshStandardMaterial({
+      map: texture,
+      transparent: true,
+      roughness: 1,
+      depthWrite: false,
+    }),
+  )
+}

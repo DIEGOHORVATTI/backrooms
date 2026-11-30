@@ -20,7 +20,7 @@ import { loadEntities, roster } from './entities/roster'
 import { closeInvite, enterLobby, reachedExit, shareInvite, useDoor } from './game/flow'
 import { isPlaying, session } from './game/session'
 import { type Body, loadBody } from './player/body'
-import { toggleCamera, toggleNightShot, toggleZoom } from './player/camcorder'
+import { toggleCamera, toggleNightShot } from './player/camcorder'
 import { updatePlayer } from './player/controller'
 import { bindInput, lockPointer } from './player/input'
 import { player } from './player/state'
@@ -48,7 +48,7 @@ const ready = Promise.all([loadBody(scene), loadProps(), loadEntities(), setupCo
   },
 )
 
-bindInput(isPlaying, { toggleCamera, toggleNightShot, toggleZoom })
+bindInput(isPlaying, { toggleCamera, toggleNightShot })
 if (roomFromUrl()) byId('tapHint').textContent = 'toque para entrar na sala do amigo'
 exposeTestHooks()
 if (location.protocol === 'https:') navigator.serviceWorker?.register('sw.js')
