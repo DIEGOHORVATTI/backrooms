@@ -17,10 +17,7 @@ const FINGER_JOINTS: [number, number][] = [
 const dir = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).normalize()
 const POCKET_UP = dir(-0.32, -1, -0.28)
 const POCKET_FORE = dir(0.12, -1, 0.2)
-const HOLD = {
-  Right: { up: dir(-0.32, -0.75, 0.55), fore: dir(0.3, 0.35, 0.9) },
-  Left: { up: dir(0.35, -0.75, 0.5), fore: dir(-0.6, 0.3, 0.75) },
-}
+const HOLD = { up: dir(-0.45, -0.35, 0.8), fore: dir(0.35, 0.75, 0.45) }
 
 const va = new THREE.Vector3()
 const vb = new THREE.Vector3()
@@ -158,16 +155,15 @@ function poseArms(b: Body['bones'], st: Pose, world: (v: THREE.Vector3) => THREE
     const swing = -Math.sin(st.phase + offset) * (0.35 + 0.35 * run) * speed * Math.abs(mz)
     const relaxedUp = dir(sx * (0.18 + 0.1 * Math.abs(mx) * speed), -1, swing)
     const relaxedFore = dir(sx * 0.06, -1 + 0.7 * run, 0.3 + swing * 0.5 + 0.6 * run)
-    const hold = HOLD[side]
     if (side === 'Right' && st.hold < POCKET_PHASE) {
       vd.copy(relaxedUp).lerp(POCKET_UP, toPocket)
       ve.copy(relaxedFore).lerp(POCKET_FORE, toPocket)
     } else if (side === 'Right') {
-      vd.copy(POCKET_UP).lerp(hold.up, rise)
-      ve.copy(POCKET_FORE).lerp(hold.fore, rise)
+      vd.copy(POCKET_UP).lerp(HOLD.up, rise)
+      ve.copy(POCKET_FORE).lerp(HOLD.fore, rise)
     } else {
-      vd.copy(relaxedUp).lerp(hold.up, rise)
-      ve.copy(relaxedFore).lerp(hold.fore, rise)
+      vd.copy(relaxedUp)
+      ve.copy(relaxedFore)
     }
     aim(b[`${side}Arm`], b[`${side}ForeArm`], world(vd.normalize()))
     aim(b[`${side}ForeArm`], b[`${side}Hand`], world(ve.normalize()))
@@ -179,7 +175,7 @@ function holdCamcorder(body: Body, hold: number, rise: number) {
   const hand = body.bones.RightHand
   const grabbed = hold > 0.3
   curlHand(body.bones, 'Right', grabbed ? 1.05 : 0.25)
-  curlHand(body.bones, 'Left', 0.25 + 0.7 * rise)
+  curlHand(body.bones, 'Left', 0.25)
   body.camcorder.visible = grabbed && !!hand
   if (!grabbed || !hand) return
   const facing = body.root.quaternion

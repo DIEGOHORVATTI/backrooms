@@ -1,6 +1,6 @@
 import { emitter, placeAt } from '../audio/audio'
 import { VOICES } from '../audio/voices'
-import { hide } from '../entities/brain'
+import { chase } from '../entities/brain'
 import { roster } from '../entities/roster'
 import { aimAt } from '../entities/target'
 import type { Entity } from '../entities/types'
@@ -95,7 +95,8 @@ function wireMessages() {
   on('exit', () => isHost() && session.status === 'play' && reachedExit())
   on('end', (_, from) => from === net.host && isGuest() && finish())
   on('caught', (m) => {
-    if (m.who === net.id && session.hunter && session.status === 'play') caught(session.hunter)
+    if (m.who !== net.id) return ghosts.vanish(m.who)
+    if (session.hunter && session.status === 'play') caught(session.hunter)
   })
 }
 
@@ -146,7 +147,9 @@ export function joinIfInvited() {
 export function catchSomeone(e: Entity, who: string | null) {
   if (!who) return caught(e)
   send({ t: 'caught', who })
-  hide(e)
+  ghosts.vanish(who)
+  chooseTarget(e)
+  chase(e)
 }
 
 export function chooseTarget(e: Entity | null) {
@@ -193,7 +196,11 @@ export function coopTick(dt: number) {
   sendIn = SEND_EVERY
   send({
     t: 'pose',
-    pose: { ...ghosts.localPose(), lvl: session.level, mode: session.stage?.kind ?? 'lobby' },
+    pose: {
+      ...ghosts.localPose(),
+      lvl: session.level,
+      mode: session.status === 'caught' ? 'dead' : (session.stage?.kind ?? 'lobby'),
+    },
   })
   if (isHost()) send({ t: 'hunter', hunter: snapshot(session.hunter) })
 }

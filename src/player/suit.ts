@@ -31,6 +31,7 @@ function prepare(body: Body) {
   const found = material as THREE.MeshStandardMaterial | null
   const image = found?.map?.image as CanvasImageSource & { width: number; height: number }
   if (!found || !image) return null
+  Object.assign(found, { roughness: 0.85, metalness: 0, roughnessMap: null, metalnessMap: null })
   const canvas = document.createElement('canvas')
   canvas.width = image.width
   canvas.height = image.height

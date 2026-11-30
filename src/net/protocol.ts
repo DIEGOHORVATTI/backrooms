@@ -12,6 +12,7 @@ export type Pose = {
   forward: number
   raise: number
   suit?: number
+  lamp?: boolean
   lvl?: number
   mode?: string
 }

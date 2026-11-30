@@ -116,6 +116,20 @@
     <div class="lbox r"></div>
     <div id="blink"></div>
     <div id="toast" class="vcr" role="status"></div>
+    <script>
+      addEventListener(
+        'error',
+        function (e) {
+          var h = document.getElementById('tapHint')
+          if (h && !window.backrooms)
+            h.textContent =
+              'Não deu para abrir o jogo neste aparelho. Tente atualizar o navegador ou usar o Chrome. (' +
+              String(e.message || 'arquivo não carregou').slice(0, 80) +
+              ')'
+        },
+        true,
+      )
+    </script>
     <script type="module" src="dist/main.js"></script>
   </body>
 </html>

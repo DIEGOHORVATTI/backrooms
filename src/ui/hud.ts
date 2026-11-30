@@ -43,7 +43,7 @@ export function syncCameraUi(playing: boolean) {
   byId('bNv').classList.toggle('on', IS_TOUCH && viewing)
   byId('bNv').classList.toggle('active', player.nightShot)
   byId('bCam').classList.toggle('active', player.wantsCamera)
-  nightLamp.visible = player.nightShot && player.cameraOn
+  nightLamp.intensity = player.nightShot && player.cameraOn ? 30 : 0
   post.uniforms.vhs.value = player.cameraOn ? 1 : 0
 }
 

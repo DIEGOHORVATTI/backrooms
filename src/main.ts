@@ -39,6 +39,15 @@ const DOOR_REACH = 0.75
 const WARDROBE_REACH = 0.9
 
 let body: Body | null = null
+let tapped = false
+const hint = (text: string) => (byId('tapHint').textContent = text)
+const fail = (e: unknown) =>
+  hint(`Não deu para abrir o jogo neste aparelho. Recarregue a página. (${String(e).slice(0, 80)})`)
+window.addEventListener('error', (e) => fail(e.message))
+window.addEventListener('unhandledrejection', (e) => fail(e.reason))
+THREE.DefaultLoadingManager.onProgress = (_, done, total) => {
+  if (tapped && session.status === 'title') hint(`carregando ${Math.round((done / total) * 100)}%`)
+}
 const ready = Promise.all([loadBody(scene), loadProps(), loadEntities(), setupCoop()]).then(
   ([b]) => {
     body = b
@@ -62,7 +71,8 @@ byId('title').addEventListener('click', async () => {
     .lock?.('landscape')
     ?.catch(() => {})
   lockPointer()
-  byId('tapHint').textContent = '...'
+  tapped = true
+  hint('carregando...')
   await ready
   enterLobby()
 })

@@ -4,6 +4,7 @@ import { PLAYER_RADIUS, RUN_SPEED, WALK_SPEED } from '../config'
 import { type Body, gaitAmount, loadBody, poseBody, strideRate } from '../player/body'
 import { player } from '../player/state'
 import { dyeSuit } from '../player/suit'
+import * as THREE from 'three'
 import { scene } from '../render/renderer'
 import { clamp, damp, wrapAngle } from '../util/math'
 import type { Collision } from '../world/collision'
@@ -14,9 +15,43 @@ type Remote = {
   body: Body | null
   shown: { x: number; z: number; yaw: number; stride: number; speed: number; suit: number }
   foot: number
+  gone: number
+  glow: THREE.Sprite
 }
 
 export const remotes = new Map<string, Remote>()
+
+const GONE_MS = 1500
+const friendLamp = new THREE.SpotLight(0xe8fff0, 0, 20, 0.42, 0.5, 1.2)
+scene.add(friendLamp, friendLamp.target)
+
+function glowTexture() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const x = c.getContext('2d') as CanvasRenderingContext2D
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32)
+  g.addColorStop(0, 'rgba(240,255,245,1)')
+  g.addColorStop(0.25, 'rgba(220,255,230,0.6)')
+  g.addColorStop(1, 'rgba(200,255,220,0)')
+  x.fillStyle = g
+  x.fillRect(0, 0, 64, 64)
+  return new THREE.CanvasTexture(c)
+}
+
+const glowMaterial = new THREE.SpriteMaterial({
+  map: glowTexture(),
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  transparent: true,
+})
+
+const alive = (r: Remote, here: (p: Pose) => boolean) =>
+  !!r.pose && here(r.pose) && performance.now() > r.gone
+
+export function vanish(id: string) {
+  const r = remotes.get(id)
+  if (r) r.gone = performance.now() + GONE_MS
+}
 
 export function localPose(): Pose {
   const speed = Math.hypot(player.vx, player.vz)
@@ -34,6 +69,7 @@ export function localPose(): Pose {
     forward: moving ? (player.vx * -sin + player.vz * -cos) / speed : 1,
     raise: player.cameraRaise,
     suit: player.suit,
+    lamp: player.nightShot && player.cameraOn,
   }
 }
 
@@ -43,7 +79,12 @@ export async function addRemote(id: string) {
     body: null,
     shown: { x: 0, z: 0, yaw: 0, stride: 0, speed: 0, suit: 0 },
     foot: 0,
+    gone: 0,
+    glow: new THREE.Sprite(glowMaterial),
   }
+  r.glow.scale.setScalar(0.7)
+  r.glow.visible = false
+  scene.add(r.glow)
   remotes.set(id, r)
   const body = await loadBody(scene)
   if (remotes.get(id) !== r) {
@@ -58,6 +99,7 @@ export async function addRemote(id: string) {
 export function removeRemote(id: string) {
   const r = remotes.get(id)
   if (r?.body) scene.remove(r.body.root, r.body.camcorder)
+  if (r) scene.remove(r.glow)
   remotes.delete(id)
 }
 
@@ -71,8 +113,9 @@ export function setPose(id: string, pose: Pose) {
 function showOne(r: Remote, here: (p: Pose) => boolean, dt: number) {
   const { body, pose, shown } = r
   if (!body) return
-  const visible = !!pose && here(pose)
+  const visible = alive(r, here)
   body.root.visible = visible
+  r.glow.visible = visible && !!pose?.lamp
   if (!visible || !pose) {
     body.camcorder.visible = false
     return
@@ -100,19 +143,42 @@ function showOne(r: Remote, here: (p: Pose) => boolean, dt: number) {
     hold: pose.raise,
     back: 0,
   })
+  if (r.glow.visible)
+    r.glow.position.set(
+      shown.x - Math.sin(shown.yaw) * 0.4,
+      1.55,
+      shown.z - Math.cos(shown.yaw) * 0.4,
+    )
   const foot = Math.floor(shown.stride / Math.PI)
   if (foot !== r.foot && shown.speed > 0.3)
     footstep(floorSurface(), pose.run > 0.5, spot(shown.x, shown.z, 0.1))
   r.foot = foot
 }
 
+function aimFriendLamp() {
+  let best: Remote | null = null
+  let bestD = Infinity
+  for (const r of remotes.values()) {
+    if (!r.glow.visible) continue
+    const d = Math.hypot(r.shown.x - player.x, r.shown.z - player.z)
+    if (d < bestD) [best, bestD] = [r, d]
+  }
+  friendLamp.intensity = best ? 30 : 0
+  if (!best) return
+  const { x, z, yaw } = best.shown
+  friendLamp.position.set(x, 1.55, z)
+  friendLamp.target.position.set(x - Math.sin(yaw) * 4, 1.0, z - Math.cos(yaw) * 4)
+  friendLamp.target.updateMatrixWorld()
+}
+
 export function showRemotes(here: (p: Pose) => boolean, dt: number) {
   for (const r of remotes.values()) showOne(r, here, dt)
+  aimFriendLamp()
 }
 
 export function remotesHere(here: (p: Pose) => boolean) {
   return [...remotes.entries()].flatMap(([id, r]) =>
-    r.pose && here(r.pose) ? [{ id, pose: r.pose, shown: r.shown }] : [],
+    r.pose && alive(r, here) ? [{ id, pose: r.pose, shown: r.shown }] : [],
   )
 }
 

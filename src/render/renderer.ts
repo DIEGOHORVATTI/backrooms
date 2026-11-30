@@ -23,7 +23,7 @@ scene.add(camera)
 export const nightLamp = new THREE.SpotLight(0xe8fff0, 30, 20, 0.42, 0.5, 1.2)
 nightLamp.position.set(0, 0.08, 0)
 nightLamp.target.position.set(0, 0, -1)
-nightLamp.visible = false
+nightLamp.intensity = 0
 camera.add(nightLamp, nightLamp.target)
 
 const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 0 })

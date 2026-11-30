@@ -6,7 +6,7 @@ import { activate, roster } from '../entities/roster'
 import type { Entity } from '../entities/types'
 import { lockPointer } from '../player/input'
 import { placePlayer, player } from '../player/state'
-import { camera, post } from '../render/renderer'
+import { camera, post, renderer, scene } from '../render/renderer'
 import { EYE_HEIGHT } from '../config'
 import { byId, showScreen } from '../ui/dom'
 import { hideAllControls, resetTape, showTouchControls, syncCameraUi } from '../ui/hud'
@@ -32,7 +32,16 @@ function start(stage: Stage) {
   session.stage = stage
   placePlayer(stage.start.x, stage.start.z, stage.start.yaw)
   session.hunter = stage.kind === 'level' ? activate(LEVELS[session.level].entity) : activate(null)
+  warmShaders()
   begin()
+}
+
+function warmShaders() {
+  const parts = roster.flatMap((e) => [e.obj, e.inner])
+  const shown = parts.map((o) => o.visible)
+  for (const o of parts) o.visible = true
+  renderer.compile(scene, camera)
+  parts.forEach((o, i) => (o.visible = shown[i]))
 }
 
 function begin() {
