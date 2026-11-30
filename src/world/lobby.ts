@@ -10,7 +10,6 @@ import { THEMES, surfacesOf } from './themes'
 import { roomSegments, segmentBox } from './walls'
 import { wardrobe } from './wardrobe'
 
-const CLOSET = { x: WALL_THICKNESS / 2 + 0.2, z: WALL_THICKNESS / 2 + 0.48 }
 const drawings = new Map<DoorAction, { mesh: THREE.Mesh; label: string }>()
 
 export function setDoorLabel(action: DoorAction, label: string) {
@@ -24,11 +23,12 @@ export function setDoorLabel(action: DoorAction, label: string) {
   drawings.set(action, { mesh: fresh, label })
 }
 
-const LOBBY_W = 3
-const LOBBY_D = 2
+const LOBBY_W = 4
+const LOBBY_D = 3
+const CLOSET = { x: WALL_THICKNESS / 2 + 0.2, z: LOBBY_D * CELL - WALL_THICKNESS / 2 - 0.48 }
 const DOORS: { x: number; action: DoorAction; label: string }[] = [
   { x: CELL / 2 + 0.4, action: 'solo', label: 'SOZINHO' },
-  { x: (LOBBY_W * CELL) / 2, action: 'hunt', label: 'ESCONDE-ESCONDE' },
+  { x: (LOBBY_W * CELL) / 2, action: 'hunt', label: 'ESCONDER' },
   { x: LOBBY_W * CELL - CELL / 2 - 0.4, action: 'invite', label: 'COM AMIGO' },
 ]
 
@@ -66,7 +66,7 @@ export function buildLobby() {
       'C  filmadora',
       'F  visão noturna',
     ])
-    note.position.set(LOBBY_W * CELL - WALL_THICKNESS / 2 - 0.012, 1.45, CELL)
+    note.position.set(LOBBY_W * CELL - WALL_THICKNESS / 2 - 0.012, 1.45, (LOBBY_D * CELL) / 2)
     note.rotation.y = -Math.PI / 2
     group.add(note)
   }
@@ -79,7 +79,7 @@ export function buildLobby() {
     props,
     plan: office(GRID, GRID, rng(1)),
     collision: Object.assign(new Collision(segs.map(segmentBox)), {
-      props: [[0, 0, CLOSET.x + 0.3, CLOSET.z + 0.6]],
+      props: [[0, CLOSET.z - 0.6, CLOSET.x + 0.3, LOBBY_D * CELL]],
     }),
     fixtures,
     exit: null,
@@ -88,7 +88,7 @@ export function buildLobby() {
     wardrobe: { x: CLOSET.x + 0.7, z: CLOSET.z },
     entry: null,
     arrival: { x: DOORS[0].x, z: 1.4, yaw: Math.PI },
-    start: { x: 1.5 * CELL, z: LOBBY_D * CELL - 1.2, yaw: 0 },
+    start: { x: (LOBBY_W * CELL) / 2, z: LOBBY_D * CELL - 1.6, yaw: 0 },
     tick: () => {},
     leave: () => {},
   })

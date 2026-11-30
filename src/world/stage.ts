@@ -1,4 +1,4 @@
-import { setAmbience } from '../audio/ambience'
+import { setAmbience, setDripSpots } from '../audio/ambience'
 import * as THREE from 'three'
 import { CELL, GRID, MAP_SIZE, WALL_THICKNESS } from '../config'
 import { chalkDoor } from './chalkDoor'
@@ -96,6 +96,17 @@ function entryWay(way: 'chalk' | 'door', random: () => number) {
   return back
 }
 
+const ARRIVAL = 1.18
+
+function arrivalBy(exit: Point, turn: number, collision: Collision) {
+  const ways = [0, Math.PI, Math.PI / 2, -Math.PI / 2].map((a) => turn + a)
+  const a =
+    ways.find(
+      (w) => !collision.blocked(exit.x + Math.sin(w) * ARRIVAL, exit.z + Math.cos(w) * ARRIVAL),
+    ) ?? turn
+  return { x: exit.x + Math.sin(a) * ARRIVAL, z: exit.z + Math.cos(a) * ARRIVAL, yaw: a + Math.PI }
+}
+
 type LevelOptions = { size?: number; props?: PropSet; hunt?: boolean }
 
 export function buildLevel(
@@ -146,14 +157,6 @@ export function buildLevel(
     exitDoor.add(sign)
   }
   group.add(entryWay(way, random))
-  const turn = exitDoor.rotation.y
-  const front = [Math.sin(turn), Math.cos(turn)]
-  const side = collision.blocked(exit.x + front[0] * 1.4, exit.z + front[1] * 1.4) ? -1 : 1
-  const arrival = {
-    x: exit.x + front[0] * 1.4 * side,
-    z: exit.z + front[1] * 1.4 * side,
-    yaw: Math.atan2(-front[0] * side, -front[1] * side),
-  }
   if (theme.pipes) addPipes(group, random, theme.pipes)
   const radioSpot = { x: exit.x + 0.9, z: exit.z + 0.4 }
   const box = radio()
@@ -177,6 +180,12 @@ export function buildLevel(
       wallsOf: (cx, cz) => wallsAround(plan, cx, cz),
     })
   if (feature) collision.props.push(...feature.colliders)
+  const arrival = arrivalBy(exit, exitDoor.rotation.y, collision)
+  setDripSpots(
+    theme.water
+      ? null
+      : props.children.filter((o) => o.name === 'puddle').map((o) => o.position.clone()),
+  )
 
   const yaw = canMove(plan, 0, 0, 1, 0) ? -Math.PI / 2 : Math.PI
   return mount({

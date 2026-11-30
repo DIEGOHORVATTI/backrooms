@@ -23,7 +23,6 @@ export type Vignette =
   | 'chandelier'
   | 'windows'
   | 'puddles'
-  | 'exitSigns'
 
 export const WALL_VIGNETTES = new Set<Vignette>([
   'crts',
@@ -43,7 +42,6 @@ export const WALL_VIGNETTES = new Set<Vignette>([
   'terminal',
   'portraits',
   'windows',
-  'exitSigns',
 ])
 
 export type Placer = {
@@ -152,10 +150,6 @@ const PLACE: Record<Vignette, (p: Placer) => void> = {
     const n = 1 + Math.floor(p.random() * 3)
     for (let i = 0; i < n; i++)
       p.put('puddle', p.x0 + p.jitter(), 0, p.z0 + p.jitter(), p.random() * Math.PI, 0)
-  },
-  exitSigns: (p) => {
-    const [x, z, yaw] = p.byWall(0.1, (p.random() - 0.5) * 1.2)
-    p.put('exit', x, 2.3, z, yaw, 0)
   },
 }
 

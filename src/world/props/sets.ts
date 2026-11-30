@@ -25,7 +25,6 @@ export const SETS: Record<PropSet, Mix> = {
       ['sofa', 1],
       ['clothes', 0.5],
       ['puddles', 2],
-      ['exitSigns', 1],
     ],
     max: 32,
   },

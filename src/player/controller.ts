@@ -29,9 +29,10 @@ function move(dt: number, collision: Collision) {
   player.vz += (tz - player.vz) * k
   const nx = player.x + player.vx * dt
   const nz = player.z + player.vz * dt
-  if (collision.blocked(nx, player.z)) player.vx = 0
+  const stuck = collision.blocked(player.x, player.z)
+  if (!stuck && collision.blocked(nx, player.z)) player.vx = 0
   else player.x = nx
-  if (collision.blocked(player.x, nz)) player.vz = 0
+  if (!stuck && collision.blocked(player.x, nz)) player.vz = 0
   else player.z = nz
   jump(dt, input.jump)
   return running
@@ -77,7 +78,7 @@ function placeCamera(dt: number, speed: number, running: boolean, t: number) {
   const breathing = Math.sin(t * 1.6) * 0.013
   camera.position.set(
     player.x + Math.cos(player.yaw) * bobX,
-    EYE_HEIGHT + player.jumpY + bobY + breathing,
+    (player.eye ?? EYE_HEIGHT) + player.jumpY + bobY + breathing,
     player.z - Math.sin(player.yaw) * bobX,
   )
   camera.rotation.set(

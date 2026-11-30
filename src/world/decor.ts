@@ -76,10 +76,43 @@ export function blackWindow() {
   return g
 }
 
+function blob(x: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  const waves = [2, 3, 5, 8, 13].map((n, i) => [n, 0.3 / (i + 1), Math.random() * 7])
+  x.beginPath()
+  for (let i = 0; i <= 64; i++) {
+    const a = (i / 64) * Math.PI * 2
+    const k = r * (1 + waves.reduce((t, [n, amp, ph]) => t + amp * Math.sin(n * a + ph), 0))
+    x.lineTo(cx + Math.cos(a) * k, cy + Math.sin(a) * k)
+  }
+  x.fill()
+}
+
+const splashes = Array.from({ length: 4 }, () => {
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const x = c.getContext('2d') as CanvasRenderingContext2D
+  x.filter = 'blur(2px)'
+  x.fillStyle = '#fff'
+  blob(x, 64, 64, 34)
+  x.fillStyle = '#000'
+  for (let i = 0; i < 3; i++)
+    blob(x, 64 + (Math.random() - 0.5) * 50, 64 + (Math.random() - 0.5) * 50, 4 + Math.random() * 7)
+  x.fillStyle = '#fff'
+  for (let i = 0; i < 4; i++) {
+    const a = Math.random() * Math.PI * 2
+    blob(x, 64 + Math.cos(a) * 50, 64 + Math.sin(a) * 50, 2 + Math.random() * 4)
+  }
+  return new THREE.CanvasTexture(c)
+})
+
+const wetSpots = splashes.map((alphaMap) => Object.assign(wet.clone(), { alphaMap }))
+
 export function puddle() {
-  const m = new THREE.Mesh(new THREE.CircleGeometry(1, 18), wet)
+  const spot = wetSpots[Math.floor(Math.random() * wetSpots.length)]
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), spot)
   m.rotation.x = -Math.PI / 2
-  m.scale.set(0.5 + Math.random() * 0.7, 0.3 + Math.random() * 0.5, 1)
+  m.rotation.z = Math.random() * Math.PI * 2
+  m.scale.set(0.7 + Math.random() * 0.6, 0.5 + Math.random() * 0.5, 1)
   m.position.y = 0.006
   const g = new THREE.Group()
   g.add(m)

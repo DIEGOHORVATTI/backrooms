@@ -8,9 +8,10 @@ import { connected, net, on, send } from '../net/link'
 import type { Phase } from '../net/protocol'
 import type { Body } from '../player/body'
 import { player } from '../player/state'
-import { camera } from '../render/renderer'
+import { CEILING } from '../config'
+import { camera, scene } from '../render/renderer'
 import { byId, toast } from '../ui/dom'
-import type { Item } from '../world/props/catalog'
+import { type Item, instance } from '../world/props/catalog'
 
 const FAST = new URLSearchParams(location.search).get('hunt') === 'fast'
 const HIDE_S = FAST ? 4 : 30
@@ -18,6 +19,7 @@ const SEEK_S = FAST ? 25 : 180
 const OVER_S = FAST ? 3 : 7
 const REACH = 3
 const MISS_WAIT = 3
+const PROP_S = FAST ? 6 : 25
 
 const NAMES: Partial<Record<Item, string>> = {
   chair: 'CADEIRA',
@@ -43,6 +45,9 @@ export const hunt = { phase: 'idle' as Phase, seekers: new Set<string>(), endsAt
 
 let active = false
 let missWait = 0
+let propLeft = 0
+let last: string | null = null
+let own: { name: string; obj: THREE.Object3D; eye: number } | null = null
 let sendIn = 0
 const ray = new THREE.Raycaster()
 const center = new THREE.Vector2()
@@ -62,7 +67,7 @@ function apply(m: State) {
   hunt.winner = m.winner
   if (isSeeker()) player.disguise = null
   if (fresh) {
-    player.disguise = null
+    player.disguise = last = null
     toast(isSeeker() ? 'VOCÊ PROCURA!' : 'ESCONDA-SE!')
   } else if (!wasSeeker && isSeeker() && m.phase === 'seek') {
     toast('VOCÊ FOI PEGO! Agora você procura.')
@@ -134,9 +139,36 @@ function disguise() {
   while (hit && hit.parent !== props) hit = hit.parent
   const name = hit?.name as Item | undefined
   if (!name || !NAMES[name]) return toast('Chegue perto de um móvel e mire nele')
-  player.disguise = name
+  if (name === last) return toast('Vire um móvel diferente do último')
+  becomeProp(name)
+}
+
+export function becomeProp(name: string) {
+  player.disguise = last = name
+  propLeft = PROP_S
   thump(2200, 0.25, 0.1)
-  toast(`VOCÊ VIROU: ${NAMES[name]}`)
+  toast(`VOCÊ VIROU: ${NAMES[name as Item] ?? name}`)
+}
+
+function wearOwn() {
+  if ((own?.name ?? null) !== player.disguise) {
+    if (own) scene.remove(own.obj)
+    own = null
+    if (player.disguise) {
+      const obj = instance(player.disguise as Item)
+      const top = new THREE.Box3().setFromObject(obj).max.y
+      own = {
+        name: player.disguise,
+        obj,
+        eye: Math.min(CEILING - 0.25, Math.max(0.55, top + 0.25)),
+      }
+      scene.add(obj)
+    }
+  }
+  player.eye = own?.eye ?? null
+  if (!own) return
+  own.obj.position.set(player.x, player.jumpY, player.z)
+  own.obj.rotation.y = player.yaw
 }
 
 function seek() {
@@ -178,7 +210,7 @@ function banner(left: number) {
   if (seeker)
     return `ACHE OS MÓVEIS ESTRANHOS • mire e aperte ${key} • faltam ${hiders} • ${clock(left)}`
   const name = player.disguise ? NAMES[player.disguise as Item] : null
-  return `${name ? `VOCÊ É: ${name}` : 'VOCÊ AINDA NÃO VIROU OBJETO!'} • não deixe te acharem • ${clock(left)}`
+  return `${name ? `VOCÊ É: ${name} (${Math.ceil(propLeft)}s)` : 'VOCÊ É GENTE! Vire um móvel'} • não deixe te acharem • ${clock(left)}`
 }
 
 function show(visible: boolean) {
@@ -195,6 +227,12 @@ export function huntTick(dt: number, body: Body) {
   if (leads()) lead(dt)
   else if (!connected()) hunt.phase = 'idle'
   missWait = Math.max(0, missWait - dt)
+  if (player.disguise && (propLeft -= dt) <= 0) {
+    player.disguise = null
+    thump(900, 0.4, 0.2)
+    toast('O TEMPO ACABOU! Você voltou a ser gente. Vire outro móvel!')
+  }
+  wearOwn()
   const left = hunt.endsAt - now()
   const blind = isSeeker() && hunt.phase === 'hide'
   player.frozen = blind
@@ -214,5 +252,7 @@ export function leaveHunt(body: Body) {
   show(false)
   Object.assign(hunt, { phase: 'idle', seekers: new Set(), endsAt: 0, winner: '' })
   Object.assign(player, { frozen: false, disguise: null })
+  last = null
+  wearOwn()
   body.root.visible = true
 }

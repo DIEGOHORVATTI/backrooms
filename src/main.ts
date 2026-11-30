@@ -35,7 +35,7 @@ import { loadProps } from './world/props/catalog'
 import { cullProps } from './world/props/scatter'
 import type { Stage } from './world/stage'
 
-const EXIT_REACH = 1
+const EXIT_REACH = 0.9
 const DOOR_REACH = 0.75
 const ENTRY_REACH = 0.45
 const WARDROBE_REACH = 0.9

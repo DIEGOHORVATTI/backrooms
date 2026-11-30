@@ -45,6 +45,11 @@ const state = {
   dripIn: 2,
   beatIn: 0,
   tension: 0,
+  dripSpots: null as { x: number; z: number }[] | null,
+}
+
+export function setDripSpots(spots: { x: number; z: number }[] | null) {
+  state.dripSpots = spots
 }
 
 export function setAmbience(profile: SoundProfile) {
@@ -88,8 +93,10 @@ function omens(profile: SoundProfile, x: number, z: number, dt: number) {
 function drips(profile: SoundProfile, x: number, z: number, dt: number) {
   if (!profile.drips || (state.dripIn -= dt) > 0) return
   state.dripIn = between(0.8, 4)
-  const [dx, dz] = around(x, z, 2, 10)
-  drip(spot(dx, dz, 2.6))
+  if (!state.dripSpots) return drip(spot(...around(x, z, 2, 10), 2.6))
+  const near = state.dripSpots.filter((p) => Math.hypot(p.x - x, p.z - z) < 12)
+  const at = near.length ? pick(near) : null
+  if (at) drip(spot(at.x, at.z, 2.6))
 }
 
 function pulse(dt: number) {

@@ -35,9 +35,9 @@ Durable Objects em `rooms.horvatti.com`): a porta "COM AMIGO" cria a sala e o li
 - `src/net/`: multiplayer. `link.ts` é a conexão WebSocket com a sala (`?server=` troca o
   servidor, usado nos testes), `protocol.ts` as mensagens, `ghosts.ts` os outros jogadores na
   tela e `coop.ts` a integração: os mobs miram no jogador mais perto.
-- `src/modes/`: modos de jogo. `hunt.ts` é o esconde-esconde (porta ESCONDE-ESCONDE na sala inicial,
+- `src/modes/`: modos de jogo. `hunt.ts` é o esconde-esconde (porta ESCONDER na sala inicial,
   mapa menor cheio de móveis, quem está no mapa com o menor id comanda as rodadas, E vira objeto ou
-  pega; `?hunt=fast` encurta as rodadas para o teste).
+  pega; o disfarce dura 25 s, a câmera fica no topo do móvel e não pode repetir o mesmo; `?hunt=fast` encurta tudo para o teste).
 - Cada jogador viaja sozinho entre níveis; o mapa de cada nível sai do código da sala e o monstro é
   comandado pelo jogador de menor id naquele nível. Todo nível tem a volta (giz no Nível 0, porta
   ENTRADA nos outros).

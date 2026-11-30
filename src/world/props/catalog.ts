@@ -1,7 +1,7 @@
 import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { gltfLoader } from '../../render/gltf'
 import * as THREE from 'three'
-import { blackWindow, exitSign, puddle } from '../decor'
+import { blackWindow, puddle } from '../decor'
 
 type Spec = { folder: 'props' | 'home'; height: number; yaw?: number }
 
@@ -30,7 +30,7 @@ const CATALOG = {
   watertower: { folder: 'home', height: 7 },
 } satisfies Record<string, Spec>
 
-const BUILT = { window: blackWindow, exit: exitSign, puddle }
+const BUILT = { window: blackWindow, puddle }
 
 export type Item = keyof typeof CATALOG | keyof typeof BUILT
 
