@@ -11,6 +11,8 @@ import { readMove } from './input'
 import { player } from './state'
 
 const BACKWARD_RUN = 0.75
+const JUMP_SPEED = 4
+const GRAVITY = 13
 
 function move(dt: number, collision: Collision) {
   const input = readMove()
@@ -30,7 +32,18 @@ function move(dt: number, collision: Collision) {
   else player.x = nx
   if (collision.blocked(player.x, nz)) player.vz = 0
   else player.z = nz
+  jump(dt, input.jump)
   return running
+}
+
+function jump(dt: number, pressed: boolean) {
+  if (pressed && player.jumpY === 0) player.jumpV = JUMP_SPEED
+  if (player.jumpY === 0 && player.jumpV <= 0) return
+  player.jumpV -= GRAVITY * dt
+  player.jumpY = Math.max(0, player.jumpY + player.jumpV * dt)
+  if (player.jumpY > 0) return
+  player.jumpV = 0
+  footstep(floorSurface(), true)
 }
 
 function gait(speed: number): Pick<Pose, 'speed' | 'run' | 'sideways' | 'forward'> {
@@ -63,7 +76,7 @@ function placeCamera(dt: number, speed: number, running: boolean, t: number) {
   const breathing = Math.sin(t * 1.3) * 0.006
   camera.position.set(
     player.x + Math.cos(player.yaw) * bobX,
-    EYE_HEIGHT + bobY + breathing,
+    EYE_HEIGHT + player.jumpY + bobY + breathing,
     player.z - Math.sin(player.yaw) * bobX,
   )
   camera.rotation.set(
@@ -86,6 +99,8 @@ function poseOwnBody(body: Body, speed: number) {
     phase: player.stride,
     ...g,
     hold: player.cameraRaise,
+    firstPerson: true,
+    lift: player.jumpY,
     back: 0.17 + Math.max(0, -player.pitch) * 0.11 + 0.32 * run,
   })
   if (player.cameraOn) body.camcorder.visible = false

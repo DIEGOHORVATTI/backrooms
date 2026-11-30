@@ -149,7 +149,18 @@ export function caught(e: Entity) {
 }
 
 export function reachedExit() {
-  if (flowHooks.exit()) return
+  if (!flowHooks.exit()) advance()
+}
+
+export function waitForOthers() {
+  session.status = 'waiting'
+  doorOpens(spot(player.x, player.z))
+  hideAllControls()
+  byId('waitLeft').textContent = ''
+  showScreen('waiting')
+}
+
+export function advance() {
   doorOpens(spot(player.x, player.z))
   if (!isLastLevel(session.level)) return goLevel(session.level + 1)
   finish()

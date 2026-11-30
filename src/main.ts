@@ -167,6 +167,13 @@ function trembling(dt: number) {
   session.hunter?.anim.update(dt)
 }
 
+function watchOthers(dt: number, stage: Stage) {
+  chooseTarget(session.hunter)
+  if (session.hunter && runsEntities())
+    think(session.hunter, stage, roster, dt, (e) => catchSomeone(e, target.remote))
+  coopTick(dt)
+}
+
 const clock = new THREE.Clock()
 
 function loop() {
@@ -182,7 +189,8 @@ function loop() {
     play(dt, t, stage, body)
     applyOrbit()
     adaptResolution(dt)
-  } else if (session.status === 'caught') trembling(dt)
+  } else if (session.status === 'waiting') watchOthers(dt, stage)
+  else if (session.status === 'caught') trembling(dt)
   renderFrame()
 }
 loop()

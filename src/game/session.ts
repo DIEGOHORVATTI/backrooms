@@ -1,7 +1,7 @@
 import type { Entity } from '../entities/types'
 import type { Stage } from '../world/stage'
 
-export type Status = 'title' | 'play' | 'invite' | 'loading' | 'caught' | 'end'
+export type Status = 'title' | 'play' | 'invite' | 'loading' | 'caught' | 'waiting' | 'end'
 
 export const session = {
   status: 'title' as Status,

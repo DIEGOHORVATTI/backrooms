@@ -70,6 +70,7 @@ export function localPose(): Pose {
     raise: player.cameraRaise,
     suit: player.suit,
     lamp: player.nightShot && player.cameraOn,
+    lift: player.jumpY,
   }
 }
 
@@ -141,6 +142,7 @@ function showOne(r: Remote, here: (p: Pose) => boolean, dt: number) {
     sideways: pose.sideways,
     forward: pose.forward,
     hold: pose.raise,
+    lift: pose.lift,
     back: 0,
   })
   if (r.glow.visible)

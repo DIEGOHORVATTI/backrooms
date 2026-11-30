@@ -19,6 +19,8 @@ const dir = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).norm
 const POCKET_UP = dir(-0.32, -1, -0.28)
 const POCKET_FORE = dir(0.12, -1, 0.2)
 const HOLD = { up: dir(-0.45, -0.35, 0.8), fore: dir(0.35, 0.75, 0.45) }
+const BELT = new THREE.Vector3(-0.21, 0.92, 0.04)
+const LOW_HOLD = { up: dir(-0.3, -0.9, 0.3), fore: dir(0.2, 0.05, 0.95) }
 
 const va = new THREE.Vector3()
 const vb = new THREE.Vector3()
@@ -45,6 +47,8 @@ export type Pose = {
   forward: number
   hold: number
   back: number
+  firstPerson?: boolean
+  lift?: number
 }
 
 function rotateInWorld(bone: THREE.Object3D, rotation: THREE.Quaternion) {
@@ -160,8 +164,9 @@ function poseArms(b: Body['bones'], st: Pose, world: (v: THREE.Vector3) => THREE
       vd.copy(relaxedUp).lerp(POCKET_UP, toPocket)
       ve.copy(relaxedFore).lerp(POCKET_FORE, toPocket)
     } else if (side === 'Right') {
-      vd.copy(POCKET_UP).lerp(HOLD.up, rise)
-      ve.copy(POCKET_FORE).lerp(HOLD.fore, rise)
+      const hold = st.firstPerson ? LOW_HOLD : HOLD
+      vd.copy(POCKET_UP).lerp(hold.up, rise)
+      ve.copy(POCKET_FORE).lerp(hold.fore, rise)
     } else {
       vd.copy(relaxedUp)
       ve.copy(relaxedFore)
@@ -177,30 +182,56 @@ function holdCamcorder(body: Body, hold: number, rise: number) {
   const grabbed = hold > 0.3
   curlHand(body.bones, 'Right', grabbed ? 1.05 : 0.25)
   curlHand(body.bones, 'Left', 0.25)
-  body.camcorder.visible = grabbed && !!hand
-  if (!grabbed || !hand) return
+  body.camcorder.visible = true
   const facing = body.root.quaternion
+  if (!grabbed || !hand) {
+    body.camcorder.position.copy(BELT).applyQuaternion(facing).add(body.root.position)
+    body.camcorder.quaternion.copy(facing).multiply(q.setFromAxisAngle(vb.set(0, 1, 0), Math.PI))
+    body.camcorder.rotateX(-1.3)
+    return
+  }
   hand.getWorldPosition(body.camcorder.position)
   body.camcorder.position.add(va.set(-0.06, 0.02, 0.1).applyQuaternion(facing))
   body.camcorder.quaternion.copy(facing).multiply(q.setFromAxisAngle(vb.set(0, 1, 0), Math.PI))
   body.camcorder.rotateX(-1.3 * (1 - rise))
 }
 
-const NECK_LIMIT = 1.0
-const turns = new WeakMap<Body, { yaw: number; at: number }>()
+const NECK_LIMIT = 1.4
+const START_TURN = 0.9
+const TURN_SPEED = 4.5
+const turns = new WeakMap<
+  Body,
+  { yaw: number; at: number; phase: number; turning: boolean; rate: number }
+>()
 
 function bodyYaw(body: Body, st: Pose) {
   const now = performance.now() / 1000
-  const turn = turns.get(body) ?? { yaw: st.yaw, at: now }
+  const turn = turns.get(body) ?? { yaw: st.yaw, at: now, phase: 0, turning: false, rate: 0 }
   turns.set(body, turn)
-  const dt = Math.min(now - turn.at, 0.1)
+  const dt = Math.max(1e-3, Math.min(now - turn.at, 0.1))
   turn.at = now
+  const before = turn.yaw
   const diff = wrapAngle(st.yaw - turn.yaw)
   const standing = st.speed < 0.15 && st.hold < 0.3
-  turn.yaw += standing ? diff * Math.min(1, dt * 0.6) : diff * Math.min(1, dt * 10)
+  if (!standing) {
+    turn.turning = false
+    turn.yaw += diff * Math.min(1, dt * 10)
+  } else {
+    if (Math.abs(diff) > START_TURN) turn.turning = true
+    if (turn.turning) turn.yaw += Math.sign(diff) * Math.min(Math.abs(diff), dt * TURN_SPEED)
+    if (Math.abs(wrapAngle(st.yaw - turn.yaw)) < 0.06) turn.turning = false
+  }
   const left = wrapAngle(st.yaw - turn.yaw)
   if (Math.abs(left) > NECK_LIMIT) turn.yaw += left - Math.sign(left) * NECK_LIMIT
-  return turn.yaw
+  turn.rate = standing ? wrapAngle(turn.yaw - before) / dt : 0
+  turn.phase += dt * Math.min(Math.abs(turn.rate), 6) * 2.4
+  return turn
+}
+
+function stepping(st: Pose, rate: number, phase: number): Pose {
+  if (Math.abs(rate) < 0.3) return st
+  const amount = Math.min(0.55, Math.abs(rate) * 0.18)
+  return { ...st, phase, speed: amount, run: 0, sideways: -Math.sign(rate), forward: 0.2 }
 }
 
 function turnHead(bones: Body['bones'], neck: number) {
@@ -211,8 +242,13 @@ function turnHead(bones: Body['bones'], neck: number) {
 
 export function poseBody(body: Body, st: Pose) {
   const { root, bones } = body
-  const yaw = bodyYaw(body, st)
-  root.position.set(st.x + Math.sin(st.yaw) * st.back, 0, st.z + Math.cos(st.yaw) * st.back)
+  const turn = bodyYaw(body, st)
+  const yaw = turn.yaw
+  root.position.set(
+    st.x + Math.sin(st.yaw) * st.back,
+    st.lift ?? 0,
+    st.z + Math.cos(st.yaw) * st.back,
+  )
   root.rotation.y = yaw + Math.PI
   for (const b of Object.values(bones)) b.quaternion.copy(b.userData.bind)
   root.updateMatrixWorld(true)
@@ -226,7 +262,7 @@ export function poseBody(body: Body, st: Pose) {
   )
   aim(bones.Spine, bones.Spine1, world(lean))
   turnHead(bones, wrapAngle(st.yaw - yaw))
-  poseLegs(bones, st, world)
+  poseLegs(bones, stepping(st, turn.rate, turn.phase), world)
   const rise = poseArms(bones, st, world)
   holdCamcorder(body, st.hold, rise)
 }

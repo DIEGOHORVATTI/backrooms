@@ -46,6 +46,7 @@ export function buildLobby() {
       'W A S D  andar',
       'MOUSE  olhar',
       'SHIFT  correr',
+      'ESPAÇO  pular',
       'C  filmadora',
       'F  visão noturna',
     ])

@@ -73,6 +73,17 @@ async function coop(host: Page, guest: Page) {
     guest,
     `(() => { const G = window.backrooms; G.hideAll(); const e = G.getState().exit; G.teleport(e.x, e.z) })()`,
   )
+  await until(guest, `window.backrooms.getState().state === 'waiting'`)
+  await wait(1500)
+  const stayed = await state(host)
+  assert.ok(
+    stayed.lvl === 0 && stayed.state === 'play',
+    'the host keeps playing until it finds the exit',
+  )
+  await run(
+    host,
+    `(() => { const G = window.backrooms; G.hideAll(); const e = G.getState().exit; G.teleport(e.x, e.z) })()`,
+  )
   await until(
     host,
     `window.backrooms.getState().lvl === 1 && window.backrooms.getState().state === 'play'`,
@@ -116,7 +127,7 @@ try {
   }
   await coop(host, guest)
   assert.deepEqual(errors, [], 'no page errors')
-  console.log('coop ok: invite link, join, shared map, shared entity, guest exit moves both')
+  console.log('coop ok: invite link, join, shared map, shared entity, everyone must find the exit')
 } catch (e) {
   console.error('coop FAILED:', e instanceof Error ? e.message : e, errors)
   process.exitCode = 1

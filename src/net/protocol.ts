@@ -13,6 +13,7 @@ export type Pose = {
   raise: number
   suit?: number
   lamp?: boolean
+  lift?: number
   lvl?: number
   mode?: string
 }
@@ -38,6 +39,7 @@ export type Message =
   | { t: 'lobby' }
   | { t: 'door' }
   | { t: 'exit' }
+  | { t: 'waiting'; left: number }
   | { t: 'caught'; who: string }
   | { t: 'end' }
 

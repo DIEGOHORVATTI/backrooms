@@ -116,10 +116,10 @@ export function chalkNote(title: string, lines: string[]) {
   x.rotate(-0.025)
   x.fillText(title, 0, 0)
   x.restore()
-  x.font = 'bold 92px "Comic Sans MS", "Chalkboard SE", "Segoe Print", sans-serif'
+  x.font = 'bold 86px "Comic Sans MS", "Chalkboard SE", "Segoe Print", sans-serif'
   lines.forEach((line, i) => {
     x.save()
-    x.translate(50 + (i % 2) * 10, 275 + i * 128)
+    x.translate(50 + (i % 2) * 10, 275 + i * 110)
     x.rotate((i % 3) * 0.008 - 0.01)
     x.fillText(line, 0, 0)
     x.strokeText(line, 0, 0)
