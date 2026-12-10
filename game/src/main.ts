@@ -19,6 +19,7 @@ import { think } from './entities/brain'
 import { loadEntities, roster } from './entities/roster'
 import { closeInvite, enterLobby, goBack, reachedExit, shareInvite, useDoor } from './game/flow'
 import { isPlaying, session } from './game/session'
+import { onCassette, platformReady, shown } from './platform/cassette'
 import { type Body, loadBody } from './player/body'
 import { toggleCamera, toggleNightShot } from './player/camcorder'
 import { updatePlayer } from './player/controller'
@@ -49,25 +50,30 @@ window.addEventListener('unhandledrejection', (e) => fail(e.reason))
 THREE.DefaultLoadingManager.onProgress = (_, done, total) => {
   if (tapped && session.status === 'title') hint(`carregando ${Math.round((done / total) * 100)}%`)
 }
-const ready = Promise.all([loadBody(scene), loadProps(), loadEntities(), setupCoop()]).then(
-  ([b]) => {
-    body = b
-    player.suit = savedSuit()
-    dyeSuit(b, player.suit)
-    for (const e of roster) scene.add(e.obj)
-  },
-)
+const ready = Promise.all([
+  loadBody(scene),
+  loadProps(),
+  loadEntities(),
+  setupCoop(),
+  platformReady,
+]).then(([b]) => {
+  body = b
+  player.suit = savedSuit()
+  dyeSuit(b, player.suit)
+  for (const e of roster) scene.add(e.obj)
+})
 
 bindInput(isPlaying, { toggleCamera, toggleNightShot, act: modeAct })
 setupModes()
 if (roomFromUrl()) byId('tapHint').textContent = 'toque para entrar na sala do amigo'
 exposeTestHooks()
-if (location.protocol === 'https:') navigator.serviceWorker?.register('sw.js')
+if (location.protocol === 'https:' && !onCassette) navigator.serviceWorker?.register('sw.js')
+shown()
 
 byId('title').addEventListener('click', async () => {
   if (session.status !== 'title') return
   startAudio()
-  joinIfInvited()
+  void joinIfInvited()
   document.documentElement.requestFullscreen?.()?.catch?.(() => {})
   ;(screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })
     .lock?.('landscape')

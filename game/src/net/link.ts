@@ -1,7 +1,16 @@
+import { type CassetteRoom, type RoomPlayer, cassetteRooms } from '../platform/cassette'
 import type { Message, MessageOf } from './protocol'
 
 export type Role = 'solo' | 'host' | 'guest'
-export type Status = 'off' | 'waiting' | 'connecting' | 'connected' | 'lost' | 'failed' | 'full'
+export type Status =
+  | 'off'
+  | 'waiting'
+  | 'connecting'
+  | 'connected'
+  | 'lost'
+  | 'failed'
+  | 'full'
+  | 'locked'
 
 type ServerMessage =
   | { t: 'welcome'; id: string; host: string; peers: string[] }
@@ -21,6 +30,7 @@ export const net = {
 }
 
 let socket: WebSocket | null = null
+let room: CassetteRoom | null = null
 const handlers = new Map<Message['t'], (m: Message, from: string) => void>()
 const statusListeners: ((s: Status) => void)[] = []
 const peerListeners: ((id: string, joined: boolean) => void)[] = []
@@ -42,10 +52,13 @@ export function on<T extends Message['t']>(
 }
 
 export function send(message: Message) {
-  if (socket?.readyState === WebSocket.OPEN && net.peers.size) socket.send(JSON.stringify(message))
+  if (room && net.peers.size) room.send(message)
+  else if (socket?.readyState === WebSocket.OPEN && net.peers.size)
+    socket.send(JSON.stringify(message))
 }
 
-export const connected = () => net.peers.size > 0 && socket?.readyState === WebSocket.OPEN
+export const connected = () =>
+  net.peers.size > 0 && (room !== null || socket?.readyState === WebSocket.OPEN)
 
 function setHost(host: string) {
   net.host = host
@@ -78,12 +91,19 @@ export function newRoom() {
   return Math.random().toString(36).slice(2, 8)
 }
 
-export function enterRoom(room: string) {
+function leaveRoom() {
   socket?.close()
+  socket = null
+  room?.leave()
+  room = null
   for (const id of net.peers) peer(id, false)
+}
+
+export function enterRoom(code: string) {
+  leaveRoom()
   setStatus('connecting')
-  net.room = room
-  const ws = new WebSocket(`${SERVER}/room/${room}`)
+  net.room = code
+  const ws = new WebSocket(`${SERVER}/room/${code}`)
   socket = ws
   ws.addEventListener('message', (e) => {
     const data = JSON.parse(String(e.data)) as { s?: ServerMessage; f?: string; m?: Message }
@@ -97,5 +117,69 @@ export function enterRoom(room: string) {
     if (net.status !== 'full') setStatus(net.status === 'connecting' ? 'failed' : 'lost')
   })
 }
+
+function listen(r: CassetteRoom) {
+  const mine =
+    (listener: (...args: never[]) => void) =>
+    (...args: never[]) =>
+      room === r && listener(...args)
+  r.on(
+    'join',
+    mine((p: RoomPlayer) => {
+      peer(p.id, true)
+      setStatus('connected')
+    }),
+  )
+  r.on(
+    'leave',
+    mine((p: RoomPlayer) => {
+      peer(p.id, false)
+      setHost(r.hostPlayer.id)
+      setStatus(net.peers.size ? 'connected' : 'lost')
+    }),
+  )
+  r.on(
+    'host',
+    mine(() => setHost(r.hostPlayer.id)),
+  )
+  r.on(
+    'message',
+    mine((m: Message, from: RoomPlayer) => handlers.get(m.t)?.(m, from.id)),
+  )
+  r.on(
+    'close',
+    mine(() => {
+      room = null
+      for (const id of net.peers) peer(id, false)
+      net.role = 'solo'
+      setStatus('lost')
+    }),
+  )
+}
+
+const ROOM_ERRORS: Record<string, Status> = { full: 'full', purchase_required: 'locked' }
+
+export async function openCassetteRoom(code: string | null) {
+  leaveRoom()
+  setStatus('connecting')
+  net.room = ''
+  const rooms = await cassetteRooms()
+  if (!rooms?.available) return setStatus('failed')
+  try {
+    const r = code ? await rooms.join(code) : await rooms.create({ maxPlayers: 8 })
+    room = r
+    net.room = r.code
+    net.id = r.self.id
+    setHost(r.hostPlayer.id)
+    for (const p of r.players) if (p.id !== net.id) peer(p.id, true)
+    listen(r)
+    setStatus(net.peers.size ? 'connected' : 'waiting')
+  } catch (e) {
+    setStatus(ROOM_ERRORS[(e as { code?: string }).code ?? ''] ?? 'failed')
+  }
+}
+
+export const shareRoom = async () => (room ? room.invite() : false)
+export const invitedRoom = async () => (await cassetteRooms())?.invited ?? null
 
 export const roomFromUrl = () => new URLSearchParams(location.search).get('room')
