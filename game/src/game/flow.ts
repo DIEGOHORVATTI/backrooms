@@ -18,6 +18,8 @@ import { type DoorAction, type ModeKind, type Stage, buildLevel } from '../world
 import type { EntityKind } from './levels'
 import { LEVELS, isLastLevel } from './levels'
 import { session } from './session'
+import { net, shareRoom } from '../net/link'
+import { onCassette, ownsFullGame } from '../platform/cassette'
 
 const runSeed = (Math.random() * 1e9) | 0
 
@@ -113,12 +115,20 @@ export function goMode(mode: ModeKind) {
 const shareLabel = (text: string) =>
   byId('inviteShare').querySelector('.text')?.replaceChildren(text)
 
-export function useDoor(action: DoorAction) {
+async function unlockedMode() {
+  session.status = 'loading'
+  document.exitPointerLock?.()
+  if (await ownsFullGame()) return true
+  enterLobby(true)
+  return false
+}
+
+export async function useDoor(action: DoorAction) {
   if (session.doorBusy) return
   session.doorBusy = true
   if (action !== 'invite') {
     if (action === 'solo') goLevel(0)
-    else goMode(action)
+    else if (await unlockedMode()) goMode(action)
     session.doorBusy = false
     return
   }
@@ -137,7 +147,14 @@ export function closeInvite() {
   lockPointer()
 }
 
+async function shareCassetteRoom() {
+  if (await shareRoom()) return
+  await navigator.clipboard.writeText(net.room)
+  shareLabel('CÓDIGO COPIADO!')
+}
+
 export async function shareInvite() {
+  if (onCassette) return shareCassetteRoom().catch(() => shareLabel('COMPARTILHAR LINK'))
   const url = byId('inviteLink').textContent ?? ''
   try {
     if (navigator.share)
@@ -188,10 +205,11 @@ export function goBack() {
   goLevel(session.level - 1, true)
 }
 
-export function reachedExit() {
+export async function reachedExit() {
   doorOpens(spot(player.x, player.z))
-  if (!isLastLevel(session.level)) return goLevel(session.level + 1)
-  finish()
+  if (isLastLevel(session.level)) return finish()
+  if (session.level === 0 && !(await unlockedMode())) return
+  goLevel(session.level + 1)
 }
 
 export function finish() {

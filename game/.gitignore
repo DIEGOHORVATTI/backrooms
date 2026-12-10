@@ -7,3 +7,5 @@ dist/
 *.keystore
 *.jks
 .wrangler/
+build/
+cassette.zip

@@ -16,6 +16,8 @@
     "ci": "bun run format:check && bun run lint && bun run type-check && bun run test",
     "playtest:coop": "bun run build && bun e2e/coop.ts",
     "deploy": "bun run ci && bun run build && vercel deploy --prod --yes",
+    "cassette": "bun tools/cassette.ts",
+    "playtest:cassette": "bun e2e/cassette.ts",
     "deploy:rooms": "cd server && wrangler deploy"
   },
   "dependencies": {

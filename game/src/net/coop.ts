@@ -11,7 +11,20 @@ import { clamp, damp, wrapAngle } from '../util/math'
 import type { Collision } from '../world/collision'
 import { setDoorLabel } from '../world/lobby'
 import * as ghosts from './ghosts'
-import { connected, enterRoom, net, newRoom, on, onPeer, onStatus, roomFromUrl, send } from './link'
+import { onCassette } from '../platform/cassette'
+import {
+  connected,
+  enterRoom,
+  invitedRoom,
+  net,
+  newRoom,
+  on,
+  onPeer,
+  onStatus,
+  openCassetteRoom,
+  roomFromUrl,
+  send,
+} from './link'
 import type { HunterSnapshot, Pose } from './protocol'
 
 const SEND_EVERY = 1 / 15
@@ -32,6 +45,7 @@ const STATUS_TEXT = {
   lost: 'Os amigos saíram da sala.',
   failed: 'Não deu para conectar. Confira o link e a internet.',
   full: 'A sala está cheia (8 jogadores).',
+  locked: 'Para jogar com amigos, desbloqueie o jogo completo.',
 }
 
 export const here = (p: Pose) => p.mode === session.stage?.kind && p.lvl === session.level
@@ -103,6 +117,7 @@ export function setupCoop() {
   onStatus((s) => {
     const text = STATUS_TEXT[s]
     byId('inviteStatus').textContent = text
+    if (onCassette) byId('inviteLink').textContent = net.room ? `SALA ${net.room}` : '...'
     if (s === 'connected' && session.status === 'invite') setTimeout(closeInvite, 1200)
     if (net.role === 'guest' || s === 'lost' || s === 'full') toast(text)
     relabelLobby()
@@ -116,15 +131,24 @@ export function setupCoop() {
   const solo = flowHooks.seed
   flowHooks.seed = (n) => (net.room ? hash(`${net.room}:${n}`) : solo(n))
   flowHooks.invite = () => {
+    if (onCassette) {
+      if (!connected()) void openCassetteRoom(null)
+      return net.room && connected() ? `SALA ${net.room}` : '...'
+    }
     const room = net.room && connected() ? net.room : newRoom()
     if (room !== net.room || !connected()) enterRoom(room)
     return `${location.origin}${location.pathname}?room=${room}`
   }
 }
 
-export function joinIfInvited() {
-  const room = roomFromUrl()
-  if (room) enterRoom(room)
+export async function joinIfInvited() {
+  if (!onCassette) {
+    const room = roomFromUrl()
+    if (room) enterRoom(room)
+    return
+  }
+  const room = await invitedRoom()
+  if (room) await openCassetteRoom(room)
 }
 
 export function catchSomeone(e: Entity, who: string | null) {
